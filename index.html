@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ANDROID • DEVICE DASHBOARD</title>
+<link rel="icon" type="image/svg+xml" href="/static/tux.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
+<link rel="stylesheet" href="/static/css/base.css?v=5" />
+<link rel="stylesheet" href="/static/css/dashboard.css?v=5" />
+<link rel="stylesheet" href="/static/css/clay.css?v=2" />
+<link rel="stylesheet" href="/static/css/clay-pages.css?v=5" />
+<link rel="stylesheet" href="/static/css/dashboard-clay.css?v=2" />
+
+</head>
+<body>
+
+  <!-- ============== SIDE NAV ============== -->
+<div class="nav-edge" id="navEdge"></div>
+<nav class="side-nav" id="sideNav">
+  <a class="nav-item active" data-page="dashboard" href="/">DASHBOARD</a>
+  <a class="nav-item" data-page="static-sites" href="/sites">STATIC SITES</a>
+  <a class="nav-item" data-page="apps" href="/apps">APPS</a>
+  <a class="nav-item" data-page="terminal" href="/terminal">TERMINAL</a>
+  <a class="nav-item" data-page="drive" href="/drive">DRIVE</a>
+  <a class="nav-item" data-page="files" href="/files">FILES</a>
+  <a class="nav-item" data-page="music" href="/music">MUSIC</a>
+  <a class="nav-item" data-page="library" href="/library">LIBRARY</a>
+  <a class="nav-item" data-page="gallery" href="/gallery">GALLERY</a>
+  <a class="nav-item" data-page="hub" href="/hub">HUB</a>
+  <a class="nav-item" data-page="mount" href="/mount">MOUNT</a>
+  <a class="nav-item" data-page="users" id="navUsers" href="/users">USERS</a>
+  <a class="nav-item" data-page="settings" href="/settings">SETTINGS</a>
+  <a class="nav-item logout" href="/logout">LOG OUT</a>
+</nav>
+
+<div class="app">
+
+  <!-- ============== TOP BAR ============== -->
+<div class="topbar">
+    <button class="nav-toggle" id="navToggle" type="button" title="Menu">☰</button>
+    <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+    <div class="title">DEVICE INFO</div>
+    <div class="devclock" title="live time on the phone, streamed from the backend">
+      <span class="lbl">DEVICE</span>
+      <span class="t num" id="topTs">--:--:--</span>
+      <span class="d num" id="topTsDate">----</span>
+    </div>
+    <div class="live"><span class="pulse"></span>LIVE</div>
+    <span class="tunnel-badge" id="tunnelBadge" title="SSH tunnel to this device — round-trip latency"><span class="pulse"></span><span id="tunnelTxt">TUNNEL: --</span></span>
+  </div>
+
+  <main class="pages">
+  <section class="page active" id="page-dashboard">
+<div class="grid">
+
+    <!-- ============ DEVICE INFO (ASCII + NEOFETCH) ============ -->
+    <div class="card col-device device">
+      <div class="card-head device-head">
+        <span>[DEVICE INFO]</span>
+      </div>
+      <pre class="ascii-block" id="asciiBlock"></pre>
+      <div class="userline" id="userLine">--</div>
+      <div class="neofetch" id="neofetch">
+        <!-- populated by JS -->
+      </div>
+      <div class="prompt" id="promptLine">$ <span class="cursor"></span></div>
+    </div>
+
+    <!-- ============ CPU ============ -->
+    <div class="card col-cpu">
+      <div class="card-head">
+        <span>CPU LOAD</span><span class="dot blue"></span>
+      </div>
+      <div class="stat-num"><span id="cpuPct">0</span><span class="pct">%</span></div>
+      <div class="stat-sub" id="cpuSub">-- cores • -- • -- GHz</div>
+      <div class="segbar" id="cpuCores"></div>
+      <div class="core-labels" id="coreLabels"></div>
+      <div class="kv"><span>Total</span><b id="cpuTotal">0.0</b></div>
+    </div>
+
+    <!-- ============ MEMORY ============ -->
+    <div class="card col-mem">
+      <div class="card-head" id="memCardHead">
+        <span>MEMORY</span><span class="dot green"></span>
+      </div>
+      <div class="stat-num"><span id="memPct">0</span><span class="pct">%</span></div>
+      <div class="stat-sub">
+        <span class="ok" id="memUsed">0.0 GB used</span> • <span id="memFree">0.0 GB free</span>
+      </div>
+      <div class="squarebar" id="memSquares"></div>
+      <div class="kv"><span>Total</span><b id="memTotal">0 GB</b></div>
+      <div class="kv"><span>Cache</span><b id="memCache">0 GB</b></div>
+    </div>
+
+    <!-- ============ STORAGE ============ -->
+    <div class="card col-stor">
+      <div class="card-head" id="storCardHead">
+        <span>STORAGE</span><span class="dot red"></span>
+      </div>
+      <div class="stat-num"><span id="storPct">0</span><span class="pct">%</span></div>
+      <div class="stat-sub">
+        <span class="warn" id="storUsed">0.0 GB used</span> • <span id="storFree">0.0 GB free</span>
+      </div>
+      <div class="squarebar" id="storSquares"></div>
+      <div class="kv"><span>Total</span><b id="storTotal">0 GB</b></div>
+      <div class="kv"><span>System</span><b id="storSystem">0 GB</b></div>
+    </div>
+
+    <!-- ============ BATTERY ============ -->
+    <div class="card col-bat">
+      <div class="card-head">
+        <span>BATTERY</span><span class="dot yellow"></span>
+      </div>
+      <div class="battery-row">
+        <div class="battery-icon"><div class="fill" id="batFill" style="width:0%"></div></div>
+        <span><span id="batPct">0</span><span class="pct">%</span></span>
+        <span class="bolt" id="batBolt">⚡</span>
+      </div>
+      <div class="stat-sub">
+        <span id="batPlugged">--</span> • <span id="batStatus">--</span>
+      </div>
+      <div class="bat-info">
+        <span>Temperature</span><b id="batTemp">--</b>
+        <span>CPU temp</span><b id="socTemp">--</b>
+        <span>Voltage</span><b id="batVolt">--</b>
+        <span>Health</span><b id="batHealth">--</b>
+      </div>
+      <div class="temp-sugg" id="batTempSugg">--</div>
+      <div class="temp-sugg" id="socTempSugg">--</div>
+    </div>
+
+    <!-- ============ PROCESS LIST ============ -->
+    <div class="card col-proc">
+      <div class="card-head">
+        <span>PROCESS LIST</span><span class="dot green"></span>
+      </div>
+      <div class="proc-wrap">
+        <table class="proc">
+          <thead>
+            <tr>
+              <th>PID</th>
+              <th>USER</th>
+              <th>%CPU</th>
+              <th>%MEM</th>
+              <th>COMMAND</th>
+            </tr>
+          </thead>
+          <tbody id="procBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============ RESOURCE MIX ============ -->
+    <div class="card col-mix">
+      <div class="card-head">
+        <span>≡ RESOURCE MIX</span><span class="dot red"></span>
+      </div>
+      <div class="mix">
+        <div class="mix-card">
+          <div class="mix-title">✦ MEMORY ALLOCATION</div>
+          <div class="donut-wrap">
+            <div class="donut">
+              <svg viewBox="0 0 120 120">
+                <circle class="bg" cx="60" cy="60" r="50" stroke-width="10"/>
+                <circle class="fg" id="memDonut" cx="60" cy="60" r="50" stroke-width="10"
+                        stroke="#00ff88" stroke-linecap="round"
+                        stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+              </svg>
+              <div class="center">
+                <div class="big" id="memDonutPct">0%</div>
+                <div class="small" id="memDonutDetail">0 / 0 GB</div>
+              </div>
+            </div>
+          </div>
+          <div class="mix-legend">
+            <div class="l"><span class="sq" style="background:var(--green)"></span><span class="ok" id="memDonutUsed">0.00 USED GB</span></div>
+            <div class="l"><span class="sq" style="background:#1a1a1a"></span><span id="memDonutFree">0.00 FREE GB</span></div>
+          </div>
+        </div>
+        <div class="mix-card">
+          <div class="mix-title">✦ STORAGE ALLOCATION</div>
+          <div class="donut-wrap">
+            <div class="donut">
+              <svg viewBox="0 0 120 120">
+                <circle class="bg" cx="60" cy="60" r="50" stroke-width="10"/>
+                <circle class="fg" id="storDonut" cx="60" cy="60" r="50" stroke-width="10"
+                        stroke="#ff2d5f" stroke-linecap="round"
+                        stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+              </svg>
+              <div class="center">
+                <div class="big" id="storDonutPct">0%</div>
+                <div class="small" id="storDonutDetail">0 / 0 GB</div>
+              </div>
+            </div>
+          </div>
+          <div class="mix-legend">
+            <div class="l"><span class="sq" style="background:var(--red)"></span><span class="warn" id="storDonutUsed">0.00 USED GB</span></div>
+            <div class="l"><span class="sq" style="background:#1a1a1a"></span><span id="storDonutFree">0.00 FREE GB</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ NETWORK ============ -->
+    <div class="card col-net">
+      <div class="card-head">
+        <span>NETWORK</span><span class="dot blue"></span>
+      </div>
+      <div class="net-ip" id="netIp">0.0.0.0<span class="slash">/24</span></div>
+      <div class="net-iface" id="netIface">-- • --</div>
+      <div class="net-flow">
+        <div class="flow down">
+          <span class="arrow">↓</span>
+          <span class="v num" id="netRx">0 KB/s</span>
+          <span class="total">Total: <span id="netRxTotal">0 MB</span></span>
+        </div>
+        <div class="flow up">
+          <span class="arrow">↑</span>
+          <span class="v num" id="netTx">0 KB/s</span>
+          <span class="total">Total: <span id="netTxTotal">0 MB</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ LOAD AVG ============ -->
+    <div class="card col-load">
+      <div class="card-head">
+        <span>LOAD AVG</span><span class="dot yellow"></span>
+      </div>
+      <div class="load-big" id="load1">0.00</div>
+      <div class="load-sub">CPU load average</div>
+      <div class="load-bars">
+        <div class="load-row"><span>1m</span><div class="track"><div class="fill o" id="loadBar1" style="width:0%"></div></div><b id="load1v">0.00</b></div>
+        <div class="load-row"><span>5m</span><div class="track"><div class="fill y" id="loadBar5" style="width:0%"></div></div><b id="load5v">0.00</b></div>
+        <div class="load-row"><span>15m</span><div class="track"><div class="fill g" id="loadBar15" style="width:0%"></div></div><b id="load15v">0.00</b></div>
+      </div>
+    </div>
+
+    <!-- ============ PHONE TEMPERATURE STATUS ============ -->
+    <div class="card col-temp">
+      <div class="card-head">
+        <span>PHONE TEMP</span><span class="dot red"></span>
+      </div>
+      <div class="load-big" id="tempBig">--</div>
+      <div class="load-sub">battery temperature</div>
+      <div class="temp-sugg" id="tempSugg" style="margin-top:4px">--</div>
+      <div class="kv" style="margin-top:8px"><span>SoC / CPU</span><b id="tempSoc">--</b></div>
+      <div class="temp-sugg" id="tempSocSugg">--</div>
+    </div>
+
+  </div>
+
+  </section>
+  </main>
+
+  <!-- ============== FOOTER ============== -->
+<div class="statusbar">
+    <span class="ok"><span class="dot"></span>SYSTEM ONLINE</span>
+    <span>UPTIME: <b id="ftUptime">--</b></span>
+    <span>PROCS: <b id="ftProcs">0</b></span>
+    <div class="right">
+      <span>NET: <b id="ftNet">0.0.0.0</b></span>
+      <span><span class="dot orange" style="margin-right:5px"></span>LOAD: <b id="ftLoad">0.00</b></span>
+      <span id="ftDate">----</span>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">⚠ Connection lost — retrying…</div>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script><script src="/static/js/common.js?v=8"></script>
+<script src="/static/js/dashboard.js?v=5"></script>
+</body>
+</html>

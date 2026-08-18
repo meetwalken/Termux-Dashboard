@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GALLERY • DEVICE DASHBOARD</title>
+<link rel="icon" type="image/svg+xml" href="/static/tux.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
+<link rel="stylesheet" href="/static/css/base.css?v=5" />
+<link rel="stylesheet" href="/static/css/sites.css?v=9" />
+<link rel="stylesheet" href="/static/css/clay.css?v=2" />
+<link rel="stylesheet" href="/static/css/clay-pages.css?v=5" />
+
+</head>
+<body>
+
+  <!-- ============== SIDE NAV ============== -->
+<div class="nav-edge" id="navEdge"></div>
+<nav class="side-nav" id="sideNav">
+  <a class="nav-item" data-page="dashboard" href="/">DASHBOARD</a>
+  <a class="nav-item" data-page="static-sites" href="/sites">STATIC SITES</a>
+  <a class="nav-item" data-page="apps" href="/apps">APPS</a>
+  <a class="nav-item" data-page="terminal" href="/terminal">TERMINAL</a>
+  <a class="nav-item" data-page="drive" href="/drive">DRIVE</a>
+  <a class="nav-item" data-page="files" href="/files">FILES</a>
+  <a class="nav-item" data-page="music" href="/music">MUSIC</a>
+  <a class="nav-item" data-page="library" href="/library">LIBRARY</a>
+  <a class="nav-item active" data-page="gallery" href="/gallery">GALLERY</a>
+  <a class="nav-item" data-page="hub" href="/hub">HUB</a>
+  <a class="nav-item" data-page="mount" href="/mount">MOUNT</a>
+  <a class="nav-item" data-page="users" id="navUsers" href="/users">USERS</a>
+  <a class="nav-item" data-page="settings" href="/settings">SETTINGS</a>
+  <a class="nav-item logout" href="/logout">LOG OUT</a>
+</nav>
+
+<div class="app">
+
+  <!-- ============== TOP BAR ============== -->
+<div class="topbar">
+    <button class="nav-toggle" id="navToggle" type="button" title="Menu">☰</button>
+    <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+    <div class="title">DEVICE INFO</div>
+    <div class="devclock" title="live time on the phone, streamed from the backend">
+      <span class="lbl">DEVICE</span>
+      <span class="t num" id="topTs">--:--:--</span>
+      <span class="d num" id="topTsDate">----</span>
+    </div>
+    <div class="live"><span class="pulse"></span>LIVE</div>
+    <span class="tunnel-badge" id="tunnelBadge" title="SSH tunnel to this device — round-trip latency"><span class="pulse"></span><span id="tunnelTxt">TUNNEL: --</span></span>
+  </div>
+
+  <main class="pages">
+  <section class="page active" id="page-gallery">
+<div class="sites-page">
+      <div class="card">
+        <div class="card-head">
+          <span>[GALLERY]</span><span class="dot pink"></span>
+          <span class="drive-actions">
+            <button class="btn dim mini" type="button" id="galSelectBtn" title="toggle selection mode">☑ SELECT</button>
+            <button class="btn upload mini" type="button" id="galUpBtn" title="upload images / videos into the current album">⬆ UPLOAD</button>
+            <button class="btn dim mini" type="button" id="galRefreshBtn" title="refresh">⟳ REFRESH</button>
+          </span>
+        </div>
+        <input type="file" id="galUpInput" accept="image/*,video/*" multiple hidden>
+        <div class="gal-albums" id="galAlbums"></div>
+        <div class="gal-toolbar" id="galToolbar">
+          <span class="sel-count" id="galSelCount">0 selected</span>
+          <button class="btn mini" type="button" id="galSelAll">✓ SELECT ALL</button>
+          <button class="btn dim mini" type="button" id="galSelNone">✕ UNSELECT ALL</button>
+          <select class="gal-move" id="galMoveSel">
+            <option value="">— move to album —</option>
+          </select>
+          <button class="btn green mini" type="button" id="galSelDl">⬇ DOWNLOAD</button>
+          <button class="btn red mini" type="button" id="galSelDel">🗑 DELETE</button>
+        </div>
+        <div class="gal-grid" id="galGrid"><div class="empty" style="grid-column:1/-1;padding:16px;color:var(--text-dim);font-size:11px">loading…</div></div>
+        <div class="sites-status" id="galStatus"></div>
+        <div class="hint drive-hint">Images &amp; videos stored on the server under <code>~/server/gallery/</code> — organized into <b>albums</b> (folders). ☑ SELECT to check items, then download / delete / move to an album. Drag &amp; drop media here (or ⬆ UPLOAD) to add them; click an item to view it full-size.</div>
+      </div>
+    </div>
+  </section>
+  </main>
+
+  <!-- ============== FOOTER ============== -->
+<div class="statusbar">
+    <span class="ok"><span class="dot"></span>SYSTEM ONLINE</span>
+    <span>UPTIME: <b id="ftUptime">--</b></span>
+    <span>PROCS: <b id="ftProcs">0</b></span>
+    <div class="right">
+      <span>NET: <b id="ftNet">0.0.0.0</b></span>
+      <span><span class="dot orange" style="margin-right:5px"></span>LOAD: <b id="ftLoad">0.00</b></span>
+      <span id="ftDate">----</span>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">⚠ Connection lost — retrying…</div>
+
+<script src="/static/js/common.js?v=8"></script>
+<script src="/static/js/gallery.js?v=3"></script>
+</body>
+</html>

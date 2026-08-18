@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>READER • LIBRARY</title>
+<link rel="icon" type="image/svg+xml" href="/static/tux.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
+<link rel="stylesheet" href="/static/css/base.css?v=5" />
+<link rel="stylesheet" href="/static/css/clay.css?v=2" />
+<link rel="stylesheet" href="/static/css/clay-pages.css?v=5" />
+<style>
+.reader-app { max-width: 980px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-height: 100vh; }
+.reader-top {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: var(--cream-bg, #1e1914);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 16px; padding: 10px 14px;
+  box-shadow: 6px 6px 16px rgba(0,0,0,.4), inset 1px 1px 2px rgba(255,255,255,.05);
+}
+.reader-top .title { font-size: 14px; font-weight: 900; color: var(--text-primary, #ecddc8); letter-spacing: .02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reader-top .meta { font-size: 11px; color: var(--text-dim, #b39a83); font-weight: 700; }
+.reader-top .sp { flex: 1; }
+.reader-body {
+  background: var(--cream-bg, #1e1914);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 18px; padding: 16px;
+  box-shadow: 8px 8px 20px rgba(0,0,0,.45);
+  flex: 1; min-height: 60vh; overflow: auto;
+}
+.reader-body iframe { width: 100%; height: 78vh; border: none; border-radius: 10px; background: #fff; }
+.reader-body pre {
+  white-space: pre-wrap; word-break: break-word;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 12.5px; line-height: 1.65; color: var(--text-primary, #ecddc8);
+  margin: 0;
+}
+.reader-status { color: var(--mint-dark, #4db6ac); font-size: 12px; font-weight: 700; min-height: 14px; }
+.reader-status.err { color: var(--pink-dark, #f06292); }
+table.reader-csv { border-collapse: collapse; width: 100%; font-size: 12px; }
+table.reader-csv th, table.reader-csv td { border: 1px solid rgba(255,255,255,.1); padding: 6px 9px; text-align: left; vertical-align: top; }
+table.reader-csv th { background: rgba(149,117,205,.16); color: #cbb6ff; font-weight: 800; }
+table.reader-csv td { color: var(--text-primary, #ecddc8); }
+.reader-empty { padding: 40px; text-align: center; color: var(--text-dim, #b39a83); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="reader-app">
+  <div class="reader-top">
+    <button class="btn dim mini" type="button" id="rdBack">← BACK TO LIBRARY</button>
+    <span class="title" id="rdTitle">—</span>
+    <span class="meta" id="rdMeta"></span>
+    <span class="sp"></span>
+    <a class="btn mini" id="rdDl" href="#" download>⬇ DOWNLOAD</a>
+  </div>
+  <div class="reader-body" id="rdBody"><div class="reader-empty">loading document…</div></div>
+  <div class="reader-status" id="rdStatus"></div>
+</div>
+<script src="/static/js/common.js?v=8"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const path = q.get('path') || '';
+  const name = q.get('name') || path.split('/').pop() || 'document';
+  const body = $('rdBody');
+  const status = $('rdStatus');
+  const setStatus = (m, err) => { status.textContent = m; status.className = 'reader-status' + (err ? ' err' : ''); };
+  $('rdTitle').textContent = name;
+  $('rdMeta').textContent = (q.get('size') ? q.get('size') : '');
+  const dl = $('rdDl');
+  dl.href = '/api/library/download?path=' + encodeURIComponent(path);
+  dl.setAttribute('download', name);
+  $('rdBack').addEventListener('click', () => { if (history.length > 1) history.back(); else window.close(); });
+  const ext = (name.includes('.') ? name.split('.').pop() : '').toLowerCase();
+  const pdfs = ['pdf'];
+  const texts = ['txt', 'md', 'markdown', 'json', 'xml', 'log', 'py', 'js', 'ts', 'css', 'sh', 'ini', 'conf', 'yaml', 'yml', 'toml', 'html', 'htm'];
+  const csvs = ['csv'];
+  if (pdfs.includes(ext)) {
+    // Render the PDF as-is in an iframe (browser-native viewer).
+    body.innerHTML = '<iframe src="/api/library/raw?path=' + encodeURIComponent(path) + '"></iframe>';
+    setStatus('');
+  } else if (texts.includes(ext) || csvs.includes(ext) || ['docx', 'xlsx', 'pptx'].includes(ext)) {
+    fetch('/api/library/read?path=' + encodeURIComponent(path))
+      .then(r => r.json().catch(() => ({})))
+      .then(d => {
+        if (d.error) { setStatus('✗ ' + (d.error || 'cannot read'), true); body.innerHTML = '<div class="reader-empty">' + escapeHtml(d.error || 'cannot read') + '</div>'; return; }
+        const content = d.content || '';
+        if (csvs.includes(ext)) {
+          const rows = content.split(/\r?\n/).filter(Boolean).map(r => r.split(',').map(c => c.trim()));
+          let html = '<table class="reader-csv">';
+          rows.forEach((r, i) => {
+            html += '<tr>' + r.map(c => (i === 0 ? '<th>' : '<td>') + escapeHtml(c) + (i === 0 ? '</th>' : '</td>')).join('') + '</tr>';
+          });
+          html += '</table>';
+          body.innerHTML = html || '<div class="reader-empty">empty file</div>';
+        } else {
+          body.innerHTML = '<pre>' + escapeHtml(content) + '</pre>';
+        }
+        setStatus(d.office ? 'extracted text — Word / Excel / PowerPoint files are read-only here; use ⬇ DOWNLOAD for the original' : (d.truncated ? 'showing the first 4 MB — download for the full file' : ''));
+      })
+      .catch(() => { setStatus('✗ failed to load document', true); body.innerHTML = '<div class="reader-empty">failed to load</div>'; });
+  } else {
+    // anything else (doc/xls…) — offer the original as a download.
+    body.innerHTML = '<div class="reader-empty">this format cannot be previewed — use ⬇ DOWNLOAD to open the original.</div>';
+    setStatus('');
+  }
+})();
+</script>
+</body>
+</html>

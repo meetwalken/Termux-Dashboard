@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LOGIN • DEVICE DASHBOARD</title>
+<link rel="icon" type="image/svg+xml" href="/static/tux.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #121212; color: #e6e6e6;
+    font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 13px; line-height: 1.5;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; overflow-y: auto;
+  }
+  .card {
+    background: #181818; border: 1px solid #262626; border-radius: 8px;
+    padding: 28px 34px; width: min(360px, 92vw);
+    max-height: 100%;
+  }
+  .logo {
+    display: block; width: 150px; height: auto; margin: 0 auto 14px;
+    filter: drop-shadow(0 0 14px rgba(0,255,136,.25));
+  }
+  h1 { color: #00ff88; font-size: 14px; letter-spacing: 0.18em; text-align: center; margin-bottom: 6px; }
+  .sub { color: #8a8a8a; font-size: 11px; text-align: center; margin-bottom: 16px; }
+  label { display: block; color: #8a8a8a; font-size: 11px; letter-spacing: 0.1em;
+          text-transform: uppercase; margin: 12px 0 4px; }
+  input {
+    width: 100%; background: #121212; border: 1px solid #2e2e2e; border-radius: 4px;
+    color: #e6e6e6; padding: 9px 10px; font-family: inherit; font-size: 13px;
+  }
+  input:focus { outline: none; border-color: #00ff88; }
+  button {
+    width: 100%; margin-top: 20px; background: #00ff88; color: #08130d; border: 0;
+    border-radius: 4px; padding: 11px; font-family: inherit; font-size: 13px;
+    font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.12); box-shadow: 0 0 14px rgba(0,255,136,.35); }
+  .qrwrap { text-align: center; margin-top: 16px; }
+  .qrwrap #qrBox { display: inline-block; background: #ffffff; padding: 6px; border-radius: 6px; line-height: 0; box-shadow: 0 0 12px rgba(0,255,136,.15); }
+  .qrwrap #qrBox svg { max-width: 100%; height: auto; }
+  .qrwrap .qrsub { color: #8a8a8a; font-size: 10px; letter-spacing: .12em; margin-top: 6px; }
+  .msg { color: #ff2d5f; font-size: 11px; text-align: center; margin-top: 14px; min-height: 15px; }
+  .alt { text-align: center; margin-top: 12px; font-size: 12px; color: #8a8a8a; }
+  .alt a { color: #4cc9ff; text-decoration: none; }
+  .alt a:hover { text-decoration: underline; }
+
+  /* Phones / short screens */
+  @media (max-width: 480px) {
+    .card { padding: 22px 18px; }
+    .logo { width: 120px; }
+  }
+  @media (max-height: 520px) {
+    body { align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+  <form class="card" method="post" action="/login">
+    <img class="logo" src="/static/tux.svg" alt="Tux — Linux penguin" />
+    <h1>[ DEVICE DASHBOARD ]</h1>
+    <div class="sub">sign in to view live stats</div>
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required autofocus />
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required />
+    <button type="submit">Login</button>
+    <div class="qrwrap" id="qrWrap" style="display:none">
+      <div id="qrBox"></div>
+      <div class="qrsub" id="qrSub">scan to open on your phone</div>
+      <div class="qrsub" id="qrHost" style="margin-top:4px"></div>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="alt" id="alt">No account? <a href="/signup">Create one</a></div>
+  </form>
+  <script src="/static/vendor/qrcode/qrcode.js"></script>
+  <script>
+    const p = new URLSearchParams(location.search);
+    if (p.get('error')) {
+      const map = {
+        invalid: 'Invalid username or password.',
+        'signup-disabled': 'Signup is closed — the first account already exists.',
+      };
+      document.getElementById('msg').textContent = map[p.get('error')] || 'Login failed.';
+    }
+    // LAN QR code: scan with the phone to open the dashboard over HTTPS.
+    fetch('/api/lan_url')
+      .then(r => r.json())
+      .then(d => {
+        if (!d.url || typeof qrcode !== 'function') return;
+        const qr = qrcode(0, 'M');
+        qr.addData(d.url);
+        qr.make();
+        document.getElementById('qrBox').innerHTML = qr.createSvgTag({ cellSize: 3, margin: 4 });
+        document.getElementById('qrWrap').style.display = 'block';
+        if (d.host_url) {
+          const h = document.getElementById('qrHost');
+          h.innerHTML = 'or <a href="' + d.host_url + '">' + d.host_url + '</a>';
+        }
+      })
+      .catch(() => {});
+
+    // Signup only exists until the first (admin) account is created; hide
+    // the "create one" link once accounts exist.
+    fetch('/api/signup_allowed')
+      .then(r => r.json())
+      .then(d => {
+        if (!d.allowed) {
+          const alt = document.getElementById('alt');
+          if (alt) alt.style.display = 'none';
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+/* =========================================================================
+ *  LIVE TERMINAL (xterm.js + PTY)
+ * ========================================================================= */
+.term-page { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px 4px 4px; }
+.term-card { display: flex; flex-direction: column; gap: 10px; }
+.term-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.term-tools input, .term-addform input {
+  flex: 1; min-width: 120px; background: #0a0a0a; border: 1px solid var(--border);
+  color: var(--text); font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px;
+}
+.term-tools input:focus, .term-addform input:focus { border-color: var(--green); outline: none; }
+.term-addform { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.term-templates {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  max-height: 118px; overflow-y: auto;
+}
+.term-templates .custom { color: var(--yellow); border-color: #5c4a1d; }
+.term-body { display: flex; gap: 10px; min-height: 0; }
+.term-xterm {
+  flex: 1; min-width: 0; height: 460px;
+  background: #0a0a0a; border: 1px solid var(--border); border-radius: 4px;
+  padding: 6px; overflow: hidden;
+}
+/* Scroll like a real terminal: wheel/touch scrollback, no visible bar. */
+.term-xterm .xterm-viewport { scrollbar-width: none; -ms-overflow-style: none; }
+.term-xterm .xterm-viewport::-webkit-scrollbar { display: none; }
+.term-side { width: 220px; flex: none; display: flex; flex-direction: column; gap: 8px; }
+.term-side-head { display: flex; align-items: center; gap: 8px; font-size: 10px; letter-spacing: .12em; color: var(--green); }
+.term-side-head .dim { color: var(--text-dim); }
+.term-side-head .ml { margin-left: auto; }
+.term-history {
+  flex: 1; min-height: 0; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: 4px; padding: 6px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.term-history .hist-item { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.term-side-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.term-tools .term-dl { display: flex; gap: 6px; flex: 1; min-width: 200px; }
+.term-tools .term-dl input { flex: 1; min-width: 0; }
+.term-cwd {
+  width: 100%; font-size: 10px; color: var(--green); letter-spacing: .06em;
+  padding: 3px 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.term-page.dragging .term-xterm { outline: 2px dashed var(--green); outline-offset: -3px; }
+
+@media (max-width: 900px) {
+  .term-body { flex-direction: column; }
+  .term-side { width: auto; }
+  .term-history { max-height: 160px; }
+}

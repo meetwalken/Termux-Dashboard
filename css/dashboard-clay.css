@@ -1,0 +1,98 @@
+/* ============================================================
+   DASHBOARD (index.html) — dark clay bridge
+   Loaded AFTER base.css + dashboard.css + clay.css + clay-pages.css.
+   Keeps the terminal ASCII/neofetch character of the dashboard but
+   dresses the grid in the same warm-black clay as every other page.
+   ============================================================ */
+
+/* ---------- Grid: roomier clay spacing ---------- */
+.grid { gap: 14px; }
+
+/* ---------- Stat cards: clay numbers, soft glow ---------- */
+.stat-num {
+  color: var(--text-primary, #ecddc8);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.stat-num .pct { color: var(--text-dim, #b39a83); }
+.stat-sub { color: var(--text-muted, #b39a83); }
+.kv { color: var(--text-dim, #b39a83); }
+.kv b { color: var(--text-primary, #ecddc8); }
+
+/* ---------- ASCII + neofetch keep the terminal identity ---------- */
+.ascii-block {
+  color: #7fd8c4;
+  text-shadow: 0 0 8px rgba(77, 182, 172, 0.35);
+}
+.ascii-block .eye { color: var(--yellow-dark, #ffb74d); }
+.ascii-block .tag { color: var(--yellow-dark, #ffb74d); }
+.userline { color: #7fd8c4; }
+.neofetch .k { color: var(--sky-dark, #4fc3f7); }
+.neofetch .v { color: var(--text-primary); }
+.neofetch .v.g { color: var(--mint-dark, #4db6ac); }
+.neofetch .v.y { color: var(--yellow-dark, #ffb74d); }
+.neofetch .v.r { color: var(--pink-dark, #f06292); }
+.neofetch .v.o { color: var(--peach-dark, #ff8a65); }
+.prompt { color: #7fd8c4; }
+.prompt .cursor { background: #7fd8c4; }
+
+/* ---------- Bars / squares: clay tint fills on dark tracks ---------- */
+.segbar > div { background: rgba(255, 255, 255, 0.07); }
+.squarebar > div { background: rgba(255, 255, 255, 0.07); }
+.donut circle.bg { stroke: rgba(255, 255, 255, 0.08); }
+.donut circle.fg { stroke: var(--mint-dark, #4db6ac); }
+.donut .center .big { color: var(--text-primary); }
+.donut .center .pct, .donut .center .small { color: var(--text-dim); }
+
+/* ---------- Battery + temp ---------- */
+.battery-row { color: var(--text-primary); }
+.battery-icon { border-color: var(--text-primary); }
+.battery-icon::after { background: var(--text-primary); }
+.bat-info { color: var(--text-dim); }
+.bat-info b { color: var(--text-primary); }
+.temp-sugg {
+  background: rgba(255, 255, 255, 0.04);
+  border-left-color: var(--peach-dark, #ff8a65);
+  color: var(--text-muted);
+}
+
+/* ---------- Process table ---------- */
+table.proc th { color: var(--text-dim); border-bottom-color: rgba(255,255,255,.08); }
+table.proc td { color: var(--text-primary); border-bottom-color: rgba(255,255,255,.04); }
+table.proc tr:hover td { background: rgba(255, 213, 184, 0.05); }
+.cpu-cell { color: var(--yellow-dark, #ffb74d); }
+.mem-cell { color: var(--pink-dark, #f06292); }
+.pid-cell { color: var(--text-dim); }
+.user-cell { color: var(--text-primary); }
+.cmd-cell { color: var(--sky-dark, #4fc3f7); }
+.badge-pm { color: var(--lavender-dark, #9575cd); }
+
+/* ---------- Mix cards ---------- */
+.mix-card {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+.mix-title { color: var(--text-dim); }
+.mix-legend { color: var(--text-dim); }
+
+/* ---------- Network / load ---------- */
+.net-ip { color: var(--text-primary); }
+.net-iface { color: var(--text-dim); }
+.flow.down .arrow { color: var(--mint-dark, #4db6ac); background: rgba(77,182,172,.12); }
+.flow.up .arrow { color: var(--sky-dark, #4fc3f7); background: rgba(79,195,247,.12); }
+.flow .v { color: var(--text-primary); }
+.flow .total { color: var(--text-dim); }
+.load-big { color: var(--text-primary); }
+.load-row { color: var(--text-dim); }
+.load-row b { color: var(--text-primary); }
+.load-row .track { background: rgba(255, 255, 255, 0.07); }
+
+/* ---------- Topbar title + clock ---------- */
+.title { color: var(--lavender-dark, #9575cd); font-weight: 900; }
+.devclock .t { color: var(--mint-dark, #4db6ac); text-shadow: 0 0 10px rgba(77,182,172,.3); }
+
+/* ---------- Scrollbars inside cards ---------- */
+.device::-webkit-scrollbar-track,
+.proc-wrap::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.3); }
+.device::-webkit-scrollbar-thumb,
+.proc-wrap::-webkit-scrollbar-thumb { background: rgba(176, 141, 106, 0.35); border-radius: 4px; }
