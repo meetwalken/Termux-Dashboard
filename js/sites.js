@@ -2,6 +2,65 @@
 const sitesStatus = $('sitesStatus');
 let pendingFiles = []; // {path, file}
 
+// Edit modal state
+let editModalOpen = false;
+
+function openEditModal(siteData) {
+  const wrap = $('siteCreateWrap');
+  if (!wrap) return;
+  
+  // Populate form with existing data
+  $('siteName').value = siteData.name;
+  $('siteName').disabled = true; // Can't change name
+  
+  const portInput = $('sitePort');
+  portInput.value = siteData.port || '';
+  markPortInput(portInput);
+  
+  $('siteIndex').value = siteData.index || '';
+  $('siteBoot').checked = siteData.boot || false;
+  
+  // Change modal title and button
+  const modalHead = wrap.querySelector('.modal-head');
+  if (modalHead) modalHead.textContent = 'EDIT SITE: ' + siteData.name;
+  
+  const submitBtn = $('siteCreateBtn');
+  if (submitBtn) {
+    submitBtn.textContent = 'SAVE CHANGES';
+    submitBtn.dataset.mode = 'edit';
+    submitBtn.dataset.originalName = siteData.name;
+  }
+  
+  wrap.classList.add('open');
+  $('siteCreateToggle')?.classList.add('active');
+  editModalOpen = true;
+}
+
+function closeEditModal() {
+  const wrap = $('siteCreateWrap');
+  if (!wrap) return;
+  
+  // Reset form
+  $('sitesForm')?.reset();
+  $('siteName').disabled = false;
+  
+  const modalHead = wrap.querySelector('.modal-head');
+  if (modalHead) modalHead.textContent = 'NEW STATIC SITE';
+  
+  const submitBtn = $('siteCreateBtn');
+  if (submitBtn) {
+    submitBtn.textContent = 'CREATE & UPLOAD';
+    submitBtn.dataset.mode = 'create';
+    delete submitBtn.dataset.originalName;
+  }
+  
+  wrap.classList.remove('open');
+  $('siteCreateToggle')?.classList.remove('active');
+  editModalOpen = false;
+  pendingFiles = [];
+  $('siteDropFiles').textContent = '';
+}
+
 function setSitesStatus(msg, isErr) {
   if (!sitesStatus) return;
   sitesStatus.textContent = msg;
@@ -48,11 +107,16 @@ function renderSites(sites) {
     const idxHtml = `<span class="index-edit"><input type="text" value="${idxVal}" placeholder="auto" title="default landing page"><button class="btn dim" data-act="index">SAVE</button></span>`;
     const actions = s.running
       ? `<button class="btn" data-act="termhere" title="open the web terminal in this site's folder">TERM HERE</button>
-         <button class="btn red" data-act="stop">STOP</button>`
-      : `<button class="btn" data-act="start">START</button>
+         <button class="btn dim" data-act="edit" title="edit site configuration">EDIT</button>
+         <button class="btn success" data-act="boot" data-boot="${s.boot ? '1' : '0'}" title="toggle start on boot">${s.boot ? '★ BOOT: ON' : 'BOOT: OFF'}</button>
+         <button class="btn red" data-act="stop">STOP</button>
+         <button class="btn danger" data-act="delete">DELETE</button>`
+      : `<button class="btn success" data-act="start">START</button>
          <button class="btn dim" data-act="addfiles">ADD FILES</button>
          <button class="btn" data-act="termhere" title="open the web terminal in this site's folder">TERM HERE</button>
-         <button class="btn red" data-act="delete">DELETE</button>`;
+         <button class="btn dim" data-act="edit" title="edit site configuration">EDIT</button>
+         <button class="btn dim" data-act="boot" data-boot="${s.boot ? '1' : '0'}" title="toggle start on boot">${s.boot ? '★ BOOT: ON' : 'BOOT: OFF'}</button>
+         <button class="btn danger" data-act="delete">DELETE</button>`;
     const files = s.files || [];
     const fileRows = files.length
       ? files.map(f =>
@@ -72,11 +136,12 @@ function renderSites(sites) {
     const totalBytes = s.totalBytes || 0;
     const fileCount = s.fileCount || 0;
     const pct = Math.min(100, Math.round((totalBytes / (25 * 1024 * 1024)) * 100));
+    const bootHtml = `<span class="row"><button class="btn mini ${s.boot ? 'boottag' : ''}" data-act="boot" data-boot="${s.boot ? '1' : '0'}">${s.boot ? '★ BOOT: ON' : 'BOOT: OFF'}</button></span>`;
     card.innerHTML =
       `<div class="srow"><span class="sname">${escapeHtml(s.name)}</span>` +
       `<span class="row"><span class="dot ${dotCls}"></span>&nbsp;${statusTxt}</span></div>` +
       `<div class="srow"><span>PORT</span>${portHtml}</div>` +
-      `<div class="srow"><span>BOOT</span><button class="btn dim mini ${s.boot ? 'boottag' : ''}" data-act="boot" data-boot="${s.boot ? '1' : '0'}">${s.boot ? '★ BOOT: ON' : 'BOOT: OFF'}</button></div>` +
+      `<div class="srow"><span>BOOT</span>${bootHtml}</div>` +
       `<div class="srow"><span>DEFAULT PAGE</span>${idxHtml}</div>` +
       `<div class="srow surl">${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${s.url}</a>` + (s.host_url ? `<span class="dim"> · <a href="${s.host_url}" target="_blank" rel="noopener">${s.host_url}</a></span>` : '') : '—'}</div>` +
       previewHtml +
@@ -154,11 +219,14 @@ function initSitesPage() {
       if (toggle) toggle.classList.toggle('active', open);
       if (open) setTimeout(() => { const n = $('siteName'); if (n) n.focus(); }, 60);
     };
-    toggle.addEventListener('click', () => openCreate(!wrap.classList.contains('open')));
-    wrap.addEventListener('click', (e) => { if (e.target === wrap) openCreate(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openCreate(false); });
+    toggle.addEventListener('click', () => {
+      if (editModalOpen) return; // Don't toggle if edit modal is open
+      openCreate(!wrap.classList.contains('open'));
+    });
+    wrap.addEventListener('click', (e) => { if (e.target === wrap && !editModalOpen) closeEditModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && editModalOpen) closeEditModal(); });
     wrap.querySelectorAll('[data-close-create]').forEach(b =>
-      b.addEventListener('click', () => openCreate(false)));
+      b.addEventListener('click', () => { if (!editModalOpen) openCreate(false); else closeEditModal(); }));
     window.__siteCreateOpen = openCreate;
   }
   watchPortInput($('sitePort'), 'sitePortConflict');
@@ -172,35 +240,55 @@ function initSitesPage() {
       const index = $('siteIndex').value.trim();
       const boot = $('siteBoot') && $('siteBoot').checked;
       const btn = $('siteCreateBtn');
+      const isEditMode = btn.dataset.mode === 'edit';
+      const originalName = btn.dataset.originalName;
+      
       if (!name) { setSitesStatus('enter a site name', true); return; }
       if (port && isPortUsed(port)) {
         setSitesStatus('✗ port ' + port + ' is already in use — pick another', true);
         return;
       }
-      btn.disabled = true; btn.textContent = 'CREATING…';
+      
+      btn.disabled = true; 
+      btn.textContent = isEditMode ? 'SAVING…' : 'CREATING…';
+      
       try {
-        const body = new URLSearchParams({ name });
-        if (port) body.set('port', port);
-        if (index) body.set('index', index);
-        if (boot) body.set('boot', '1');
-        const site = await sitesApi('/api/sites', { method: 'POST', body });
-        if (pendingFiles.length) {
-          const fd = new FormData();
-          for (const p of pendingFiles) fd.append('files', p.file, p.path);
-          await sitesApi(`/api/sites/${site.name}/upload`, { method: 'POST', body: fd });
+        if (isEditMode && originalName) {
+          // Edit existing site - update config
+          const body = new URLSearchParams({});
+          if (port) body.set('port', port);
+          if (index !== undefined) body.set('index', index);
+          if (boot !== undefined) body.set('boot', boot ? '1' : '0');
+          
+          await sitesApi(`/api/sites/${originalName}/config`, { method: 'PUT', body });
+          setSitesStatus(`site "${originalName}" updated`);
+          closeEditModal();
+        } else {
+          // Create new site
+          const body = new URLSearchParams({ name });
+          if (port) body.set('port', port);
+          if (index) body.set('index', index);
+          if (boot) body.set('boot', '1');
+          const site = await sitesApi('/api/sites', { method: 'POST', body });
+          if (pendingFiles.length) {
+            const fd = new FormData();
+            for (const p of pendingFiles) fd.append('files', p.file, p.path);
+            await sitesApi(`/api/sites/${site.name}/upload`, { method: 'POST', body: fd });
+          }
+          pendingFiles = [];
+          $('siteDropFiles').textContent = '';
+          $('siteName').value = ''; $('sitePort').value = ''; $('siteIndex').value = '';
+          if ($('siteBoot')) $('siteBoot').checked = false;
+          markPortInput($('sitePort'));
+          if (window.__siteCreateOpen) window.__siteCreateOpen(false);
+          setSitesStatus(`site "${site.name}" created — port ${site.port}`);
         }
-        pendingFiles = [];
-        $('siteDropFiles').textContent = '';
-        $('siteName').value = ''; $('sitePort').value = ''; $('siteIndex').value = '';
-        if ($('siteBoot')) $('siteBoot').checked = false;
-        markPortInput($('sitePort'));
-        if (window.__siteCreateOpen) window.__siteCreateOpen(false);
-        setSitesStatus(`site "${site.name}" created — port ${site.port}`);
         loadSites();
       } catch (err) {
         setSitesStatus(err.message, true);
       } finally {
-        btn.disabled = false; btn.textContent = 'CREATE & UPLOAD';
+        btn.disabled = false; 
+        btn.textContent = isEditMode ? 'SAVE CHANGES' : 'CREATE & UPLOAD';
       }
     });
   }
@@ -271,6 +359,19 @@ function initSitesPage() {
         } else if (act === 'termhere') {
           const dir = card.dataset.dir || '';
           if (dir) { window.location = '/terminal?dir=' + encodeURIComponent(dir); return; }
+        } else if (act === 'edit') {
+          // Open edit modal - populate form with current site config
+          const siteData = { name, port: card.querySelector('.port-edit input')?.value || '', index: card.querySelector('.index-edit input')?.value || '', boot: s.boot };
+          openEditModal(siteData);
+          return;
+        } else if (act === 'boot') {
+          const cur = btn.dataset.boot === '1';
+          const res = await sitesApi(`/api/sites/${name}/boot`, {
+            method: 'POST', body: new URLSearchParams({ boot: cur ? '0' : '1' })
+          });
+          setSitesStatus(`${name} boot start: ${res.boot ? 'ON' : 'OFF'}`);
+          loadSites();
+          return;
         }
         loadSites();
       } catch (err) {

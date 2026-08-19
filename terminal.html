@@ -7,8 +7,13 @@
 <link rel="icon" type="image/svg+xml" href="/static/tux.svg" />
 <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/base.css?v=5" />
+<link rel="stylesheet" href="/static/css/premium-dark.css?v=1" />
 <link rel="stylesheet" href="/static/css/terminal.css?v=3" />
+<link rel="stylesheet" href="/static/css/terminal-premium.css?v=1" />
 <link rel="stylesheet" href="/static/vendor/xterm/xterm.css">
 <link rel="stylesheet" href="/static/css/clay.css?v=2" />
 <link rel="stylesheet" href="/static/css/clay-pages.css?v=5" />
@@ -61,13 +66,13 @@
         </div>
         <div class="term-tools">
           <input type="text" id="termSearch" placeholder="search commands: delete, copy, move, zip, kill…" autocomplete="off" spellcheck="false">
-          <button class="btn" type="button" id="termAddBtn">+ ADD COMMAND</button>
+          <button class="btn term-add-btn" type="button" id="termAddBtn">+ ADD COMMAND</button>
           <div class="term-dl">
             <input type="text" id="termDlPath" placeholder="download a file by path (e.g. ~/server/main.py)" autocomplete="off" spellcheck="false">
-            <button class="btn" type="button" id="termDlBtn" title="download the file at the given path to your PC">DOWNLOAD</button>
+            <button class="btn term-dl-btn" type="button" id="termDlBtn" title="download the file at the given path to your PC">DOWNLOAD</button>
           </div>
-          <button class="btn upload" type="button" id="termUpBtn" title="upload files into the shell's current folder">⬆ UPLOAD</button>
-          <button class="btn dim" type="button" id="termUpDirBtn" title="upload a whole folder into the shell's current folder">⬆ FOLDER</button>
+          <button class="btn term-up-btn" type="button" id="termUpBtn" title="upload files into the shell's current folder">⬆ UPLOAD</button>
+          <button class="btn term-updir-btn" type="button" id="termUpDirBtn" title="upload a whole folder into the shell's current folder">⬆ FOLDER</button>
         </div>
         <div class="term-cwd" id="termCwd" title="shell current working directory">cwd: --</div>
         <input type="file" id="termUpInput" multiple hidden>
@@ -115,6 +120,6 @@
 <div class="toast" id="toast">⚠ Connection lost — retrying…</div>
 
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script><script src="/static/js/common.js?v=8"></script>
-<script src="/static/js/terminal.js?v=3"></script>
+<script src="/static/js/terminal.js?v=4"></script>
 </body>
 </html>

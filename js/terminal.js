@@ -88,8 +88,12 @@ function recordTermCommand(cmd, source, keywords) {
 
 function termRunCmd(cmd, source) {
   if (!cmd || !termSocket || !termSocket.connected || !term) return;
-  recordTermCommand(cmd, source || 'typed');
-  termSend(cmd + '\r');
+  // Only record to history if it's a typed command, not from templates/custom
+  if (source === 'typed') {
+    recordTermCommand(cmd, source);
+  }
+  // Insert command into terminal without auto-running
+  termSend(cmd);
   const q = $('termSearch') ? $('termSearch').value.trim() : '';
   loadTermHistory(q);
 }
@@ -135,14 +139,15 @@ function renderCommands(q) {
   if (!tpl) return;
   tpl.innerHTML = '';
   const query = (q || '').toLowerCase().trim();
+  // Only show matching commands when searching, hide custom commands by default
   const all = TERM_TEMPLATES.map(t => ({ cmd: t.cmd, kw: t.kw, custom: false }))
     .concat(customCommands.map(c => ({ cmd: c.cmd, kw: c.keywords || '', custom: true })));
   const items = query
     ? all.filter(t => (t.cmd + ' ' + t.kw).toLowerCase().includes(query))
-    : all;
+    : []; // Show nothing when no search query
   if (!items.length) {
-    tpl.innerHTML = '<div class="empty" style="padding:4px">no commands match "' + escapeHtml(q) + '"' +
-      ' — try "delete", "copy", "move", "zip"…</div>';
+    tpl.innerHTML = '<div class="empty" style="padding:4px;color:var(--text-muted)">' +
+      (query ? 'no commands match "' + escapeHtml(q) + '"' : 'search for commands: "delete", "copy", "move", "zip"…') + '</div>';
     return;
   }
   items.forEach(t => {

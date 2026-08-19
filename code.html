@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CODE • DEVICE DASHBOARD</title>
+<link rel="icon" type="image/svg+xml" href="/static/tux.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/base.css?v=5" />
+<link rel="stylesheet" href="/static/css/premium-dark.css?v=1" />
+<link rel="stylesheet" href="/static/css/code-premium.css?v=1" />
+<link rel="stylesheet" href="/static/css/clay.css?v=2" />
+<link rel="stylesheet" href="/static/css/clay-pages.css?v=5" />
+<link rel="stylesheet" href="/static/vendor/monaco-editor/min/vs/editor/editor.main.css">
+</head>
+<body>
+
+  <!-- ============== SIDE NAV ============== -->
+<div class="nav-edge" id="navEdge"></div>
+<nav class="side-nav" id="sideNav">
+  <a class="nav-item" data-page="dashboard" href="/">DASHBOARD</a>
+  <a class="nav-item" data-page="static-sites" href="/sites">STATIC SITES</a>
+  <a class="nav-item" data-page="apps" href="/apps">APPS</a>
+  <a class="nav-item" data-page="terminal" href="/terminal">TERMINAL</a>
+  <a class="nav-item" data-page="drive" href="/drive">DRIVE</a>
+  <a class="nav-item" data-page="files" href="/files">FILES</a>
+  <a class="nav-item" data-page="music" href="/music">MUSIC</a>
+  <a class="nav-item" data-page="library" href="/library">LIBRARY</a>
+  <a class="nav-item" data-page="gallery" href="/gallery">GALLERY</a>
+  <a class="nav-item" data-page="hub" href="/hub">HUB</a>
+  <a class="nav-item" data-page="mount" href="/mount">MOUNT</a>
+  <a class="nav-item active" data-page="code" href="/code">CODE</a>
+  <a class="nav-item" data-page="users" id="navUsers" href="/users">USERS</a>
+  <a class="nav-item" data-page="settings" href="/settings">SETTINGS</a>
+  <a class="nav-item logout" href="/logout">LOG OUT</a>
+</nav>
+
+<div class="app">
+
+  <!-- ============== TOP BAR ============== -->
+<div class="topbar">
+    <button class="nav-toggle" id="navToggle" type="button" title="Menu">☰</button>
+    <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+    <div class="title">DEVICE INFO</div>
+    <div class="devclock" title="live time on the phone, streamed from the backend">
+      <span class="lbl">DEVICE</span>
+      <span class="t num" id="topTs">--:--:--</span>
+      <span class="d num" id="topTsDate">----</span>
+    </div>
+    <div class="live"><span class="pulse"></span>LIVE</div>
+    <span class="tunnel-badge" id="tunnelBadge" title="SSH tunnel to this device — round-trip latency"><span class="pulse"></span><span id="tunnelTxt">TUNNEL: --</span></span>
+  </div>
+
+  <main class="pages">
+  <section class="page active" id="page-code">
+<div class="code-page">
+      <div class="code-toolbar">
+        <div class="code-path">
+          <span class="code-path-label">📁</span>
+          <input type="text" id="codePathInput" placeholder="Enter file path or select from explorer..." autocomplete="off" spellcheck="false">
+          <button class="btn code-btn" type="button" id="codeOpenBtn">OPEN</button>
+        </div>
+        <div class="code-actions">
+          <button class="btn code-btn code-btn-primary" type="button" id="codeSaveBtn" title="Save file (Ctrl+S)">💾 SAVE</button>
+          <button class="btn code-btn" type="button" id="codeFormatBtn" title="Format document">✨ FORMAT</button>
+          <button class="btn code-btn" type="button" id="codeGitBtn" title="Git operations">🌿 GIT</button>
+          <button class="btn code-btn" type="button" id="codeTermToggleBtn" title="Toggle terminal">⌨️ TERMINAL</button>
+        </div>
+      </div>
+      <div class="code-main">
+        <div class="code-explorer" id="codeExplorer">
+          <div class="explorer-header">
+            <span>EXPLORER</span>
+            <button class="btn mini dim" type="button" id="explorerRefreshBtn" title="Refresh">↻</button>
+          </div>
+          <div class="explorer-tree" id="explorerTree">
+            <div class="explorer-loading">Loading...</div>
+          </div>
+        </div>
+        <div class="code-editor-container">
+          <div id="codeEditor" class="code-editor"></div>
+          <div class="code-editor-overlay" id="codeEditorOverlay">
+            <div class="overlay-content">
+              <div class="overlay-icon">📝</div>
+              <div class="overlay-text">Select a file to start editing</div>
+              <div class="overlay-hint">Use the explorer or enter a path above</div>
+            </div>
+          </div>
+        </div>
+        <div class="code-terminal-panel" id="codeTerminalPanel">
+          <div class="terminal-header">
+            <span>INTEGRATED TERMINAL</span>
+            <button class="btn mini dim" type="button" id="termCloseBtn" title="Close terminal">✕</button>
+          </div>
+          <div class="terminal-body" id="codeTerminalBody"></div>
+        </div>
+      </div>
+      <div class="code-statusbar">
+        <div class="status-left">
+          <span id="statusCodeStatus">✓ Ready</span>
+          <span id="codeFileType">Plain Text</span>
+        </div>
+        <div class="status-right">
+          <span id="codeCursorPosition">Ln 1, Col 1</span>
+          <span id="codeIndentation">Spaces: 2</span>
+          <span id="codeEncoding">UTF-8</span>
+        </div>
+      </div>
+    </div>
+  </section>
+  </main>
+
+  <!-- ============== FOOTER ============== -->
+<div class="statusbar">
+    <span class="ok"><span class="dot"></span>SYSTEM ONLINE</span>
+    <span>UPTIME: <b id="ftUptime">--</b></span>
+    <span>PROCS: <b id="ftProcs">0</b></span>
+    <div class="right">
+      <span>NET: <b id="ftNet">0.0.0.0</b></span>
+      <span><span class="dot orange" style="margin-right:5px"></span>LOAD: <b id="ftLoad">0.00</b></span>
+      <span id="ftDate">----</span>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">⚠ Connection lost — retrying…</div>
+
+<!-- Git Modal -->
+<div class="modal-backdrop" id="gitModalBackdrop" style="display:none">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <span>🌿 GIT OPERATIONS</span>
+      <button class="btn mini dim" type="button" id="gitModalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="git-section">
+        <label>Current Directory:</label>
+        <div class="git-info" id="gitCurrentDir">-</div>
+      </div>
+      <div class="git-section">
+        <label>Git Status:</label>
+        <pre class="git-output" id="gitStatusOutput">-</pre>
+      </div>
+      <div class="git-actions">
+        <button class="btn" type="button" id="gitInitBtn">🌿 INIT</button>
+        <button class="btn" type="button" id="gitAddBtn">➕ ADD ALL</button>
+        <button class="btn" type="button" id="gitCommitBtn">✅ COMMIT</button>
+        <button class="btn" type="button" id="gitPushBtn">⬆ PUSH</button>
+        <button class="btn" type="button" id="gitPullBtn">⬇ PULL</button>
+      </div>
+      <div class="git-input-group">
+        <input type="text" id="gitCommitMsg" placeholder="Commit message...">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script src="/static/js/common.js?v=8"></script>
+<script src="/static/vendor/monaco-editor/min/vs/loader.js"></script>
+<script src="/static/js/code.js?v=1"></script>
+</body>
+</html>
