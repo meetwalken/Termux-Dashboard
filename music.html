@@ -1,160 +1,100 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MUSIC • DEVICE DASHBOARD</title>
-<link rel="icon" type="image/svg+xml" href="/static/tux.svg" />
-<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png" />
-<link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
-<link rel="stylesheet" href="/static/css/base.css?v=5" />
-<link rel="stylesheet" href="/static/css/music.css?v=5" />
-<link rel="stylesheet" href="/static/css/clay.css?v=2" />
-<link rel="stylesheet" href="/static/css/clay-pages.css?v=5" />
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music • Termux Dashboard</title>
+    <link rel="stylesheet" href="css/premium-dark.css">
+    <link rel="stylesheet" href="css/music-premium.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 </head>
 <body>
+    <div class="music-container">
+        <!-- Sidebar -->
+        <aside class="music-sidebar">
+            <nav>
+                <button class="btn-nav active" data-view="all">
+                    <span>🎵</span> All Songs
+                </button>
+                <button class="btn-nav" data-view="favorites">
+                    <span>❤️</span> Favorites
+                </button>
+                <button class="btn-nav" data-view="playlists">
+                    <span>📁</span> Playlists
+                </button>
+                <button class="btn-nav" data-view="albums">
+                    <span>💿</span> Albums
+                </button>
+            </nav>
+            
+            <div class="upload-section">
+                <h3>Upload Music</h3>
+                <input type="file" id="music-upload" accept="audio/*" multiple style="display:none">
+                <button class="btn-primary" onclick="document.getElementById('music-upload').click()">
+                    📤 Upload Tracks
+                </button>
+            </div>
 
-  <!-- ============== SIDE NAV ============== -->
-<div class="nav-edge" id="navEdge"></div>
-<nav class="side-nav" id="sideNav">
-  <a class="nav-item" data-page="dashboard" href="/">DASHBOARD</a>
-  <a class="nav-item" data-page="static-sites" href="/sites">STATIC SITES</a>
-  <a class="nav-item" data-page="apps" href="/apps">APPS</a>
-  <a class="nav-item" data-page="terminal" href="/terminal">TERMINAL</a>
-  <a class="nav-item" data-page="drive" href="/drive">DRIVE</a>
-  <a class="nav-item" data-page="files" href="/files">FILES</a>
-  <a class="nav-item active" data-page="music" href="/music">MUSIC</a>
-  <a class="nav-item" data-page="library" href="/library">LIBRARY</a>
-  <a class="nav-item" data-page="gallery" href="/gallery">GALLERY</a>
-  <a class="nav-item" data-page="hub" href="/hub">HUB</a>
-  <a class="nav-item" data-page="mount" href="/mount">MOUNT</a>
-  <a class="nav-item" data-page="users" id="navUsers" href="/users">USERS</a>
-  <a class="nav-item" data-page="settings" href="/settings">SETTINGS</a>
-  <a class="nav-item logout" href="/logout">LOG OUT</a>
-</nav>
+            <div class="playlists-section">
+                <h3>My Playlists</h3>
+                <div id="playlists-list"></div>
+                <button class="btn-secondary" onclick="createPlaylist()">+ New Playlist</button>
+            </div>
+        </aside>
 
-<div class="app">
+        <!-- Main Content -->
+        <main class="music-main">
+            <div class="visualizer-options">
+                <button class="vis-btn active" data-vis="bars">Bars</button>
+                <button class="vis-btn" data-vis="wave">Wave</button>
+                <button class="vis-btn" data-vis="circular">Circular</button>
+                <button class="vis-btn" data-vis="none">None</button>
+            </div>
 
-  <!-- ============== TOP BAR ============== -->
-<div class="topbar">
-    <button class="nav-toggle" id="navToggle" type="button" title="Menu">☰</button>
-    <div class="traffic"><span class="r"></span><span class="y"></span><span class="g"></span></div>
-    <div class="title">DEVICE INFO</div>
-    <div class="devclock" title="live time on the phone, streamed from the backend">
-      <span class="lbl">DEVICE</span>
-      <span class="t num" id="topTs">--:--:--</span>
-      <span class="d num" id="topTsDate">----</span>
+            <div class="visualizer-container">
+                <canvas id="visualizer" class="visualizer-canvas"></canvas>
+            </div>
+
+            <h2 id="current-view-title">All Songs</h2>
+            <div id="song-grid" class="song-grid"></div>
+        </main>
+
+        <!-- Player Bar -->
+        <div class="music-player-bar">
+            <div class="track-info">
+                <img id="player-cover" class="track-cover" src="" alt="Album Art" style="display:none">
+                <div class="track-details">
+                    <h4 id="player-title">No track selected</h4>
+                    <p id="player-artist">-</p>
+                </div>
+            </div>
+
+            <div class="player-controls">
+                <div class="control-buttons">
+                    <button class="btn-control" id="btn-shuffle" title="Shuffle">🔀</button>
+                    <button class="btn-control" id="btn-prev" title="Previous">⏮</button>
+                    <button class="btn-play" id="btn-play-pause" title="Play/Pause">▶</button>
+                    <button class="btn-control" id="btn-next" title="Next">⏭</button>
+                    <button class="btn-control" id="btn-repeat" title="Repeat">🔁</button>
+                </div>
+                <div class="progress-container">
+                    <span class="time-display" id="current-time">0:00</span>
+                    <div class="progress-bar" id="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <span class="time-display" id="total-time">0:00</span>
+                </div>
+            </div>
+
+            <div class="player-extras">
+                <span>🔊</span>
+                <input type="range" class="volume-slider" id="volume-slider" min="0" max="100" value="80">
+                <button class="btn-control" id="btn-speed" title="Playback Speed">1x</button>
+            </div>
+        </div>
     </div>
-    <div class="live"><span class="pulse"></span>LIVE</div>
-    <span class="tunnel-badge" id="tunnelBadge" title="SSH tunnel to this device — round-trip latency"><span class="pulse"></span><span id="tunnelTxt">TUNNEL: --</span></span>
-  </div>
 
-  <main class="pages">
-  <section class="page active" id="page-music">
-<div class="music-page">
-      <div class="card music-side">
-        <div class="card-head"><span>[LIBRARY]</span><span class="dot pink"></span></div>
-        <div class="music-nav">
-          <button class="btn mini" type="button" id="musFavBtn">♥ FAVORITES</button>
-          <button class="btn dim mini" type="button" id="musAllBtn">♪ ALL MUSIC</button>
-          <div class="music-pl-head">PLAYLISTS
-            <button class="btn dim mini" type="button" id="musPlAdd" title="create a new playlist">＋ NEW</button>
-          </div>
-          <div class="music-pl-list" id="musPlList"><span class="hint">none yet</span></div>
-          <div class="music-folders-head">FOLDERS (choose one)</div>
-          <div class="music-folders" id="musFolders"><span class="hint">loading…</span></div>
-        </div>
-      </div>
-      <div class="card music-main">
-        <div class="card-head">
-          <span id="musTitle">MUSIC</span><span class="dot green"></span>
-          <span class="drive-actions">
-            <button class="btn dim mini" type="button" id="musVisShow" title="show the sound visualizer">▮▮ VISUALIZER</button>
-            <button class="btn upload mini" type="button" id="musUpBtn" title="upload music into the selected folder">⬆ UPLOAD</button>
-          </span>
-        </div>
-        <input type="file" id="musUpInput" accept="audio/*" multiple hidden>
-        <div class="music-drop-hint">drop audio files anywhere on this card to upload them into the selected folder · drag a track <b>out</b> to download it to your computer</div>
-        <div class="table-wrap">
-          <table class="users-table music-table">
-            <thead><tr><th>♪</th><th>TRACK</th><th>FOLDER</th><th>SIZE</th><th></th></tr></thead>
-            <tbody id="musBody"></tbody>
-          </table>
-        </div>
-        <div class="sites-status" id="musStatus"></div>
-      </div>
-    </div>
-    <div class="card music-player">
-      <div class="mp-info">
-        <div class="mp-title" id="mpTitle">—</div>
-        <div class="mp-artist" id="mpArtist">nothing playing</div>
-      </div>
-      <div class="mp-center">
-        <div class="mp-progress">
-          <span class="mp-time" id="mpCur">0:00</span>
-          <div class="mp-bar"><div class="mp-fill" id="mpFill"></div></div>
-          <span class="mp-time" id="mpDur">0:00</span>
-        </div>
-        <div class="mp-controls">
-          <button type="button" id="mpShuffle" title="shuffle">🔀</button>
-          <button type="button" id="mpPrev" title="previous track">⏮</button>
-          <button type="button" id="mpPlay" title="play / pause">▶</button>
-          <button type="button" id="mpNext" title="next track">⏭</button>
-          <button type="button" id="mpRepeat" title="repeat: off / all / one">🔁</button>
-        </div>
-      </div>
-      <div class="mp-right">
-        <button type="button" id="mpFav" title="add to favorites">♡</button>
-        <div class="mp-vol"><span>🔊</span><input type="range" id="mpVol" min="0" max="100" value="80"></div>
-        <div class="mp-speed"><input type="range" id="mpSpeed" min="50" max="200" value="100"><span id="mpSpeedLbl">1.0x</span></div>
-      </div>
-    </div>
-    <audio id="mpAudio" preload="metadata"></audio>
-    <div class="vis-full" id="visFull">
-      <canvas id="visCanvas"></canvas>
-      <div class="vis-center">
-        <div class="vis-cover-wrap" id="visCoverWrap">
-          <img id="visCover" alt="cover art" />
-          <div class="vis-nocover" id="visNoCover">♪</div>
-        </div>
-        <div class="vis-title" id="visTitle">—</div>
-        <div class="vis-sub" id="visSub"></div>
-      </div>
-      <button class="vis-close" type="button" id="visClose" title="close visualizer">✕</button>
-      <div class="vis-controls" id="visControls">
-        <button type="button" id="visPrev" title="previous track">⏮</button>
-        <button type="button" id="visPlay" title="play / pause">▶</button>
-        <button type="button" id="visNext" title="next track">⏭</button>
-        <span class="vis-time" id="visCur">0:00</span>
-        <div class="mp-bar" id="visBar"><div class="mp-fill" id="visFill"></div></div>
-        <span class="vis-time" id="visDur">0:00</span>
-        <span class="vis-vol">🔊</span>
-        <input type="range" id="visVol" min="0" max="100" value="80" title="volume">
-        <span class="vis-spd">⏩</span>
-        <input type="range" id="visSpeed" min="50" max="200" value="100" title="speed">
-      </div>
-    </div>
-  </section>
-  </main>
-
-  <!-- ============== FOOTER ============== -->
-<div class="statusbar">
-    <span class="ok"><span class="dot"></span>SYSTEM ONLINE</span>
-    <span>UPTIME: <b id="ftUptime">--</b></span>
-    <span>PROCS: <b id="ftProcs">0</b></span>
-    <div class="right">
-      <span>NET: <b id="ftNet">0.0.0.0</b></span>
-      <span><span class="dot orange" style="margin-right:5px"></span>LOAD: <b id="ftLoad">0.00</b></span>
-      <span id="ftDate">----</span>
-    </div>
-  </div>
-
-</div>
-
-<div class="toast" id="toast">⚠ Connection lost — retrying…</div>
-
-<script src="/static/js/common.js?v=8"></script>
-<script src="/static/js/music.js?v=7"></script>
+    <audio id="audio-player"></audio>
+    <script src="js/music.js"></script>
 </body>
 </html>

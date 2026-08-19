@@ -1,0 +1,23 @@
+{
+  "name": "termux-dashboard-frontend",
+  "version": "1.0.0",
+  "description": "Termux Device Dashboard Frontend - Professional UI",
+  "scripts": {
+    "test": "jest --coverage",
+    "test:watch": "jest --watch",
+    "lint": "eslint js/*.js"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0",
+    "@testing-library/dom": "^9.3.4",
+    "@testing-library/jest-dom": "^6.4.2"
+  },
+  "jest": {
+    "testEnvironment": "jsdom",
+    "setupFilesAfterEnv": ["@testing-library/jest-dom"],
+    "testMatch": ["**/*.test.js"],
+    "collectCoverageFrom": ["js/**/*.js"],
+    "coverageDirectory": "coverage"
+  }
+}

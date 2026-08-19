@@ -2,6 +2,68 @@
 let appPendingFiles = [];
 const appsStatus = $('appsStatus');
 
+// Edit modal state for apps
+let appEditModalOpen = false;
+
+function openAppEditModal(appData) {
+  const wrap = $('appCreateWrap');
+  if (!wrap) return;
+  
+  // Populate form with existing data
+  $('appName').value = appData.name;
+  $('appName').disabled = true; // Can't change name
+  
+  $('appRuntime').value = appData.runtime || 'python3';
+  $('appStartFile').value = appData.startFile || '';
+  $('appCommand').value = appData.command || '';
+  
+  const portInput = $('appPort');
+  portInput.value = appData.port || '';
+  markPortInput(portInput);
+  
+  $('appBoot').checked = appData.boot || false;
+  
+  // Change modal title and button
+  const modalHead = wrap.querySelector('.modal-head');
+  if (modalHead) modalHead.textContent = 'EDIT APP: ' + appData.name;
+  
+  const submitBtn = $('appCreateBtn');
+  if (submitBtn) {
+    submitBtn.textContent = 'SAVE CHANGES';
+    submitBtn.dataset.mode = 'edit';
+    submitBtn.dataset.originalName = appData.name;
+  }
+  
+  wrap.classList.add('open');
+  $('appCreateToggle')?.classList.add('active');
+  appEditModalOpen = true;
+}
+
+function closeAppEditModal() {
+  const wrap = $('appCreateWrap');
+  if (!wrap) return;
+  
+  // Reset form
+  $('appsForm')?.reset();
+  $('appName').disabled = false;
+  
+  const modalHead = wrap.querySelector('.modal-head');
+  if (modalHead) modalHead.textContent = 'NEW APP';
+  
+  const submitBtn = $('appCreateBtn');
+  if (submitBtn) {
+    submitBtn.textContent = 'CREATE & UPLOAD';
+    submitBtn.dataset.mode = 'create';
+    delete submitBtn.dataset.originalName;
+  }
+  
+  wrap.classList.remove('open');
+  $('appCreateToggle')?.classList.remove('active');
+  appEditModalOpen = false;
+  appPendingFiles = [];
+  $('appDropFiles').textContent = '';
+}
+
 function setAppsStatus(msg, isErr) {
   if (!appsStatus) return;
   appsStatus.textContent = msg;
@@ -92,10 +154,17 @@ function renderApps(apps) {
         (a.runtime === 'custom' ? `<input type="text" value="${escapeHtml(a.command)}" placeholder="command" title="command">` : '') +
         `<button class="btn dim" data-act="startfile">SAVE</button></span>`;
     const actions = a.running
-      ? `<button class="btn red" data-act="stop">STOP</button>`
-      : `<button class="btn" data-act="start">START</button>
+      ? `<button class="btn" data-act="termhere" title="open the web terminal in this app's folder">TERM HERE</button>
+         <button class="btn dim" data-act="edit" title="edit app configuration">EDIT</button>
+         <button class="btn success" data-act="boot" data-boot="${a.boot ? '1' : '0'}">${a.boot ? '★ BOOT: ON' : 'BOOT: OFF'}</button>
+         <button class="btn red" data-act="stop">STOP</button>
+         <button class="btn danger" data-act="delete">DELETE</button>`
+      : `<button class="btn success" data-act="start">START</button>
          <button class="btn dim" data-act="addfiles">ADD FILES</button>
-         <button class="btn red" data-act="delete">DELETE</button>`;
+         <button class="btn" data-act="termhere" title="open the web terminal in this app's folder">TERM HERE</button>
+         <button class="btn dim" data-act="edit" title="edit app configuration">EDIT</button>
+         <button class="btn dim" data-act="boot" data-boot="${a.boot ? '1' : '0'}">${a.boot ? '★ BOOT: ON' : 'BOOT: OFF'}</button>
+         <button class="btn danger" data-act="delete">DELETE</button>`;
     // File list is filled in lazily by fillAppFiles() once the per-app
     // walk returns — the card paints immediately instead of waiting.
     const fileRows = '<div class="empty" style="padding:4px 6px">loading files…</div>';
@@ -118,7 +187,7 @@ function renderApps(apps) {
       `<span class="row"><span class="dot ${dotCls}"></span>&nbsp;${statusTxt}</span></div>` +
       `<div class="srow"><span>PORT</span>${portHtml}</div>` +
       `<div class="srow"><span>LAUNCH</span>${launchHtml}</div>` +
-      `<div class="srow"><span>BOOT</span><button class="btn dim mini ${a.boot ? 'boottag' : ''}" data-act="boot" data-boot="${a.boot ? '1' : '0'}">${a.boot ? '★ BOOT: ON' : 'BOOT: OFF'}</button></div>` +
+      `<div class="srow"><span>BOOT</span><button class="btn mini ${a.boot ? 'boottag' : ''}" data-act="boot" data-boot="${a.boot ? '1' : '0'}">${a.boot ? '★ BOOT: ON' : 'BOOT: OFF'}</button></div>` +
       `<div class="srow surl">${a.url ? `<a href="${a.url}" target="_blank" rel="noopener">${a.url}</a>` + (a.host_url ? `<span class="dim"> · <a href="${a.host_url}" target="_blank" rel="noopener">${a.host_url}</a></span>` : '') : '—'}</div>` +
       previewHtml +
       logHtml +
@@ -212,11 +281,14 @@ function initAppsPage() {
       if (toggle) toggle.classList.toggle('active', open);
       if (open) setTimeout(() => { const n = $('appName'); if (n) n.focus(); }, 60);
     };
-    toggle.addEventListener('click', () => openCreate(!wrap.classList.contains('open')));
-    wrap.addEventListener('click', (e) => { if (e.target === wrap) openCreate(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openCreate(false); });
+    toggle.addEventListener('click', () => {
+      if (appEditModalOpen) return; // Don't toggle if edit modal is open
+      openCreate(!wrap.classList.contains('open'));
+    });
+    wrap.addEventListener('click', (e) => { if (e.target === wrap && !appEditModalOpen) closeAppEditModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && appEditModalOpen) closeAppEditModal(); });
     wrap.querySelectorAll('[data-close-create]').forEach(b =>
-      b.addEventListener('click', () => openCreate(false)));
+      b.addEventListener('click', () => { if (!appEditModalOpen) openCreate(false); else closeAppEditModal(); }));
     window.__appCreateOpen = openCreate;
   }
   watchPortInput($('appPort'), 'appPortConflict');
@@ -232,42 +304,62 @@ function initAppsPage() {
       const command = $('appCommand').value.trim();
       const boot = $('appBoot').checked;
       const btn = $('appCreateBtn');
+      const isEditMode = btn.dataset.mode === 'edit';
+      const originalName = btn.dataset.originalName;
+      
       if (!name) { setAppsStatus('enter an app name', true); return; }
       if (port && isPortUsed(port)) {
         setAppsStatus('✗ port ' + port + ' is already in use — pick another', true);
         return;
       }
-      btn.disabled = true; btn.textContent = 'CREATING…';
+      btn.disabled = true; 
+      btn.textContent = isEditMode ? 'SAVING…' : 'CREATING…';
+      
       try {
-        const body = new URLSearchParams({ name, runtime });
-        if (port) body.set('port', port);
-        if (startFile) body.set('start_file', startFile);
-        if (command) body.set('command', command);
-        if (boot) body.set('boot', '1');
-        const app = await sitesApi('/api/apps', { method: 'POST', body });
-        if (appPendingFiles.length) {
-          const fd = new FormData();
-          for (const p of appPendingFiles) fd.append('files', p.file, p.path);
-          await sitesApi(`/api/apps/${app.name}/upload`, { method: 'POST', body: fd });
-        }
-        appPendingFiles = [];
-        $('appDropFiles').textContent = '';
-        $('appName').value = ''; $('appPort').value = '';
-        $('appStartFile').value = ''; $('appCommand').value = '';
-        $('appBoot').checked = false;
-        markPortInput($('appPort'));
-        if (window.__appCreateOpen) window.__appCreateOpen(false);
-        setAppsStatus(`app "${app.name}" created — port ${app.port} (${app.command})`);
-        // If the typed start file doesn't match the uploaded layout, suggest
-        // the detected entry files (e.g. attendance_system/backend/app.py).
-        if (startFile) {
-          try {
-            const ent = await sitesApi(`/api/apps/${app.name}/entry`);
-            const entries = ent.entries || [];
-            if (entries.length && !entries.includes(startFile)) {
-              showAppEntryHint(app.name, startFile, entries, runtime);
-            }
-          } catch (_) { /* non-fatal */ }
+        if (isEditMode && originalName) {
+          // Edit existing app - update config
+          const body = new URLSearchParams({});
+          if (port) body.set('port', port);
+          if (runtime) body.set('runtime', runtime);
+          if (startFile) body.set('start_file', startFile);
+          if (command) body.set('command', command);
+          if (boot !== undefined) body.set('boot', boot ? '1' : '0');
+          
+          await sitesApi(`/api/apps/${originalName}/config`, { method: 'PUT', body });
+          setAppsStatus(`app "${originalName}" updated`);
+          closeAppEditModal();
+        } else {
+          // Create new app
+          const body = new URLSearchParams({ name, runtime });
+          if (port) body.set('port', port);
+          if (startFile) body.set('start_file', startFile);
+          if (command) body.set('command', command);
+          if (boot) body.set('boot', '1');
+          const app = await sitesApi('/api/apps', { method: 'POST', body });
+          if (appPendingFiles.length) {
+            const fd = new FormData();
+            for (const p of appPendingFiles) fd.append('files', p.file, p.path);
+            await sitesApi(`/api/apps/${app.name}/upload`, { method: 'POST', body: fd });
+          }
+          appPendingFiles = [];
+          $('appDropFiles').textContent = '';
+          $('appName').value = ''; $('appPort').value = '';
+          $('appStartFile').value = ''; $('appCommand').value = '';
+          $('appBoot').checked = false;
+          markPortInput($('appPort'));
+          if (window.__appCreateOpen) window.__appCreateOpen(false);
+          setAppsStatus(`app "${app.name}" created — port ${app.port} (${app.command})`);
+          // If the typed start file doesn't match the uploaded layout, suggest
+          // the detected entry files (e.g. attendance_system/backend/app.py).
+          if (startFile) {
+            try {
+              const ent = await sitesApi(`/api/apps/${app.name}/entry`);
+              const entries = ent.entries || [];
+              if (entries.length && !entries.includes(startFile)) {
+                showAppEntryHint(app.name, startFile, entries, runtime);
+              }
+            } catch (_) { /* non-fatal */ }
+          }
         }
         loadApps();
       } catch (err) {
@@ -283,7 +375,8 @@ function initAppsPage() {
         };
         setAppsStatus(map[err.message] || err.message, true);
       } finally {
-        btn.disabled = false; btn.textContent = 'CREATE & UPLOAD';
+        btn.disabled = false; 
+        btn.textContent = isEditMode ? 'SAVE CHANGES' : 'CREATE & UPLOAD';
       }
     });
   }
@@ -370,6 +463,29 @@ function initAppsPage() {
         } else if (act === 'termhere') {
           const dir = card.dataset.dir || '';
           if (dir) { window.location = '/terminal?dir=' + encodeURIComponent(dir); return; }
+        } else if (act === 'edit') {
+          // Open edit modal for app - populate with current config
+          const runtimeSelect = card.querySelector('.index-edit select');
+          const startInput = card.querySelector('.index-edit input[type="text"]');
+          const cmdInput = card.querySelector('.index-edit input[placeholder="command"]');
+          const appData = {
+            name,
+            runtime: runtimeSelect?.value || 'python3',
+            startFile: startInput?.value || '',
+            command: cmdInput?.value || '',
+            port: card.querySelector('.port-edit input')?.value || '',
+            boot: a.boot
+          };
+          openAppEditModal(appData);
+          return;
+        } else if (act === 'boot') {
+          const cur = btn.dataset.boot === '1';
+          const res = await sitesApi(`/api/apps/${name}/boot`, {
+            method: 'POST', body: new URLSearchParams({ boot: cur ? '0' : '1' })
+          });
+          setAppsStatus(`${name} boot start: ${res.boot ? 'ON' : 'OFF'}`);
+          loadApps();
+          return;
         }
         loadApps();
       } catch (err) {

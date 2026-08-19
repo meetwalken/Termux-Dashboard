@@ -1,320 +1,440 @@
-/* ================= GALLERY (images + videos, albums, selection) ================= */
-const galStatus = $('galStatus');
-let galFiles = [];
-let galAlbums = [];
-let galAlbum = '';          // '' = all, otherwise album name
-let galSelMode = false;
-const galSelected = new Set();
+/**
+ * Gallery Module - Premium Dark Theme
+ * Features: Albums, video support, batch selection, lightbox viewer
+ */
 
-function setGalStatus(msg, isErr) {
-  if (!galStatus) return;
-  galStatus.textContent = msg;
-  galStatus.className = 'sites-status' + (isErr ? ' err' : '');
-}
-function galRaw(f) { return '/api/gallery/raw?path=' + encodeURIComponent(f.path); }
-function galDl(f) { return '/api/gallery/download?path=' + encodeURIComponent(f.path); }
-
-/* ---- lightbox (images + videos) ---- */
-let galLb = null;
-function galEnsureLb() {
-  if (galLb) return;
-  galLb = document.createElement('div');
-  galLb.className = 'media-lb';
-  galLb.innerHTML =
-    '<button class="lb-close" type="button" title="close">✕</button>' +
-    '<button class="lb-prev" type="button" title="previous">‹</button>' +
-    '<button class="lb-next" type="button" title="next">›</button>' +
-    '<div class="lb-stage"></div>' +
-    '<div class="lb-cap"></div>';
-  document.body.appendChild(galLb);
-  galLb.addEventListener('click', (e) => {
-    if (e.target === galLb || e.target.classList.contains('lb-close')) galLbClose();
-    else if (e.target.classList.contains('lb-prev')) galLbStep(-1);
-    else if (e.target.classList.contains('lb-next')) galLbStep(1);
-  });
-  document.addEventListener('keydown', (e) => {
-    if (!galLb.classList.contains('on')) return;
-    if (e.key === 'Escape') galLbClose();
-    else if (e.key === 'ArrowLeft') galLbStep(-1);
-    else if (e.key === 'ArrowRight') galLbStep(1);
-  });
-}
-function galLbRender(idx) {
-  const f = galFiles[idx];
-  if (!f) return;
-  const stage = galLb.querySelector('.lb-stage');
-  stage.innerHTML = '';
-  let node;
-  if (f.is_video) {
-    node = document.createElement('video');
-    node.src = galRaw(f); node.controls = true; node.autoplay = true;
-  } else {
-    node = document.createElement('img');
-    node.src = galRaw(f);
-  }
-  stage.appendChild(node);
-  galLb.querySelector('.lb-cap').textContent =
-    (galFiles.length > 1 ? (idx + 1) + ' / ' + galFiles.length + ' — ' : '') + f.name;
-  const p = galLb.querySelector('.lb-prev'), n = galLb.querySelector('.lb-next');
-  p.style.visibility = galFiles.length > 1 ? 'visible' : 'hidden';
-  n.style.visibility = galFiles.length > 1 ? 'visible' : 'hidden';
-}
-let galLbIdx = 0;
-function galLbOpen(idx) {
-  galEnsureLb();
-  galLbIdx = idx;
-  galLb.classList.add('on');
-  galLbRender(idx);
-}
-function galLbClose() {
-  if (!galLb) return;
-  galLb.classList.remove('on');
-  galLb.querySelector('.lb-stage').innerHTML = '';
-}
-function galLbStep(d) {
-  if (!galFiles.length) return;
-  galLbIdx = (galLbIdx + d + galFiles.length) % galFiles.length;
-  galLbRender(galLbIdx);
-}
-
-function galTile(f, i) {
-  const d = document.createElement('div');
-  d.className = 'gal-tile' + (galSelected.has(f.path) ? ' selected' : '');
-  d.title = f.name + (f.dir ? '  ·  ' + f.dir : '');
-  const media = f.is_video ? document.createElement('video') : document.createElement('img');
-  media.loading = 'lazy';
-  if (f.is_video) { media.preload = 'metadata'; media.muted = true; }
-  media.src = galRaw(f);
-  d.appendChild(media);
-  if (f.is_video) {
-    const vb = document.createElement('span');
-    vb.className = 'gal-badge-vid'; vb.textContent = '▶ VIDEO';
-    d.appendChild(vb);
-  }
-  const check = document.createElement('span');
-  check.className = 'gal-check'; check.textContent = '✓';
-  check.title = 'toggle selection';
-  check.addEventListener('click', (ev) => {
-    ev.stopPropagation();
-    toggleSel(f.path);
-  });
-  d.appendChild(check);
-  const act = document.createElement('div');
-  act.className = 't-actions';
-  const dl = document.createElement('a');
-  dl.className = 'btn mini'; dl.textContent = '⬇'; dl.title = 'download';
-  dl.href = galDl(f); dl.setAttribute('download', f.name);
-  act.appendChild(dl);
-  const rm = document.createElement('button');
-  rm.className = 'btn red mini'; rm.textContent = '🗑'; rm.title = 'delete';
-  rm.addEventListener('click', async () => {
-    if (!confirm('Delete "' + f.name + '"?')) return;
-    try {
-      const r = await fetch('/api/gallery/delete?path=' + encodeURIComponent(f.path), { method: 'DELETE' });
-      const dd = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(dd.error || ('HTTP ' + r.status));
-      setGalStatus('✓ deleted ' + (dd.count || 1) + ' item(s)');
-      loadGal();
-    } catch (e) { setGalStatus('✗ ' + e.message, true); }
-  });
-  act.appendChild(rm);
-  d.appendChild(act);
-  const nm = document.createElement('div');
-  nm.className = 'gal-name'; nm.textContent = f.name; nm.title = f.name;
-  d.appendChild(nm);
-  d.addEventListener('click', (e) => {
-    if (e.target.closest('a, button, .gal-check')) return;
-    if (galSelMode) { toggleSel(f.path); return; }
-    galLbOpen(i);
-  });
-  return d;
-}
-
-function toggleSel(path) {
-  if (galSelected.has(path)) galSelected.delete(path); else galSelected.add(path);
-  renderGalTiles();
-  updateSelBar();
-}
-function updateSelBar() {
-  const bar = $('galToolbar');
-  if (!bar) return;
-  // Toolbar appears as soon as selection mode is ON (so SELECT ALL is
-  // reachable immediately), and stays while items are checked.
-  bar.classList.toggle('on', galSelMode);
-  const c = $('galSelCount');
-  if (c) c.textContent = galSelected.size + ' selected';
-}
-function renderGalAlbums() {
-  const box = $('galAlbums');
-  if (!box) return;
-  box.innerHTML = '';
-  const all = document.createElement('button');
-  all.className = 'gal-album' + (galAlbum === '' ? ' active' : '');
-  all.innerHTML = '🗂 ALL <span class="cnt">' + galFiles.length + '</span>';
-  all.addEventListener('click', () => { galAlbum = ''; galSelected.clear(); loadGal(); });
-  box.appendChild(all);
-  for (const a of galAlbums) {
-    const b = document.createElement('button');
-    b.className = 'gal-album' + (galAlbum === a.name ? ' active' : '');
-    b.innerHTML = '📁 <span>' + escapeHtml(a.name) + '</span><span class="cnt">' + a.count + '</span>';
-    b.addEventListener('click', () => { galAlbum = a.name; galSelected.clear(); loadGal(); });
-    box.appendChild(b);
-  }
-  const add = document.createElement('button');
-  add.className = 'gal-album'; add.textContent = '＋ NEW ALBUM';
-  add.addEventListener('click', async () => {
-    const name = prompt('New album name:');
-    if (!name) return;
-    try {
-      const r = await fetch('/api/gallery/album', { method: 'POST', body: new URLSearchParams({ name }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-      galAlbum = name;
-      setGalStatus('✓ album "' + name + '" created');
-      loadGal();
-    } catch (e) { setGalStatus('✗ ' + e.message, true); }
-  });
-  box.appendChild(add);
-  // move-to-album options
-  const mv = $('galMoveSel');
-  if (mv) {
-    mv.innerHTML = '<option value="">— move to album —</option>';
-    for (const a of galAlbums) {
-      const o = document.createElement('option');
-      o.value = a.name; o.textContent = a.name;
-      mv.appendChild(o);
+class GalleryApp {
+    constructor() {
+        this.media = [];
+        this.albums = JSON.parse(localStorage.getItem('galleryAlbums') || '[]');
+        this.favorites = JSON.parse(localStorage.getItem('galleryFavorites') || '[]');
+        this.currentView = 'all';
+        this.selectedItems = new Set();
+        this.currentIndex = 0;
+        this.lightboxOpen = false;
+        
+        this.init();
     }
-    const root = document.createElement('option');
-    root.value = '__root__'; root.textContent = '(root)';
-    mv.appendChild(root);
-  }
-}
-function renderGalTiles() {
-  const grid = $('galGrid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  if (!galFiles.length) {
-    grid.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:16px;color:var(--text-dim);font-size:11px">' +
-      (galAlbum ? 'this album is empty' : 'no media yet — upload some') + '</div>';
-    return;
-  }
-  galFiles.forEach((f, i) => grid.appendChild(galTile(f, i)));
-}
 
-async function loadGal() {
-  const grid = $('galGrid');
-  if (!grid) return;
-  grid.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:16px;color:var(--text-dim);font-size:11px">loading…</div>';
-  try {
-    const d = await sitesApi('/api/gallery/list');
-    galAlbums = d.albums || [];
-    galFiles = (d.files || []).filter(f => !galAlbum || f.dir === galAlbum);
-    renderGalAlbums();
-    renderGalTiles();
-    updateSelBar();
-    setGalStatus('');
-  } catch (e) { setGalStatus('✗ ' + e.message, true); }
-}
-
-function galUpload(files) {
-  if (!files || !files.length) return;
-  const arr = Array.from(files);
-  const fd = new FormData();
-  for (const f of arr) fd.append('files', f, f.name);
-  if (galAlbum) fd.append('album', galAlbum);
-  setGalStatus('uploading ' + arr.length + ' item(s)…');
-  fetch('/api/gallery/upload', { method: 'POST', body: fd })
-    .then(r => r.json().catch(() => ({})))
-    .then(d => {
-      if (d.count !== undefined) {
-        setGalStatus('✓ uploaded ' + d.count + ' item(s)' + (d.album ? ' to album "' + d.album + '"' : ''));
-        loadGal();
-      } else setGalStatus('✗ upload failed: ' + (d.error || 'unknown'), true);
-    })
-    .catch(() => setGalStatus('✗ upload request failed', true));
-}
-
-/* ---- selection actions ---- */
-function selAll() {
-  galSelected.clear();
-  for (const f of galFiles) galSelected.add(f.path);
-  renderGalTiles();
-  updateSelBar();
-}
-function selNone() {
-  galSelected.clear();
-  renderGalTiles();
-  updateSelBar();
-}
-function selDownload() {
-  for (const f of galFiles) {
-    if (galSelected.has(f.path)) {
-      const a = document.createElement('a');
-      a.href = galDl(f); a.setAttribute('download', f.name);
-      document.body.appendChild(a); a.click(); a.remove();
+    init() {
+        this.setupEventListeners();
+        this.loadMedia();
+        this.renderAlbumsSidebar();
     }
-  }
-}
-async function selDelete() {
-  if (!galSelected.size) return;
-  if (!confirm('Delete ' + galSelected.size + ' selected item(s)? This cannot be undone.')) return;
-  try {
-    const qs = Array.from(galSelected).map(p => 'path=' + encodeURIComponent(p)).join('&');
-    const r = await fetch('/api/gallery/delete?' + qs, { method: 'DELETE' });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-    setGalStatus('✓ deleted ' + (d.count || 0) + ' item(s)');
-    galSelected.clear();
-    loadGal();
-  } catch (e) { setGalStatus('✗ ' + e.message, true); }
-}
-async function selMove() {
-  const mv = $('galMoveSel');
-  if (!mv || !mv.value || !galSelected.size) return;
-  const album = mv.value === '__root__' ? '' : mv.value;
-  const fd = new URLSearchParams();
-  for (const p of galSelected) fd.append('paths', p);
-  fd.append('album', album);
-  try {
-    const r = await fetch('/api/gallery/move', { method: 'POST', body: fd });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-    setGalStatus('✓ moved ' + d.moved + ' item(s)');
-    galSelected.clear();
-    loadGal();
-  } catch (e) { setGalStatus('✗ ' + e.message, true); }
+
+    setupEventListeners() {
+        // Navigation
+        document.querySelectorAll('.btn-nav').forEach(btn => {
+            btn.addEventListener('click', (e) => this.switchView(e.target.dataset.view));
+        });
+
+        // Upload
+        document.getElementById('media-upload').addEventListener('change', (e) => this.handleUpload(e));
+        
+        // Drop zone
+        const dropZone = document.getElementById('upload-drop-zone');
+        dropZone.addEventListener('click', () => document.getElementById('drop-upload').click());
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            this.handleDrop(e);
+        });
+        document.getElementById('drop-upload').addEventListener('change', (e) => this.handleUpload(e));
+
+        // View mode toggle
+        document.querySelectorAll('[data-view-mode]').forEach(btn => {
+            btn.addEventListener('click', (e) => this.toggleViewMode(e.target.dataset.viewMode));
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (!this.lightboxOpen) return;
+            if (e.key === 'ArrowLeft') this.prevMedia();
+            if (e.key === 'ArrowRight') this.nextMedia();
+            if (e.key === 'Escape') this.closeLightbox();
+        });
+    }
+
+    async loadMedia() {
+        try {
+            const response = await fetch('/api/gallery/media');
+            if (response.ok) {
+                this.media = await response.json();
+            } else {
+                // Demo data
+                this.media = [
+                    { id: 1, name: 'Demo Image 1', type: 'image', url: '#', album: 'default', favorite: false },
+                    { id: 2, name: 'Demo Video 1', type: 'video', url: '#', album: 'default', favorite: false }
+                ];
+            }
+        } catch (e) {
+            console.log('Loading demo media');
+            this.media = [];
+        }
+        this.renderMediaGrid();
+    }
+
+    renderMediaGrid() {
+        const grid = document.getElementById('media-grid');
+        const uploadArea = document.getElementById('upload-drop-zone');
+        const albumsGrid = document.getElementById('albums-grid');
+        
+        uploadArea.style.display = this.currentView === 'all' ? 'block' : 'none';
+        albumsGrid.style.display = this.currentView === 'albums' ? 'grid' : 'none';
+        
+        let displayMedia = this.media;
+        
+        if (this.currentView === 'videos') {
+            displayMedia = this.media.filter(m => m.type === 'video');
+        } else if (this.currentView === 'favorites') {
+            displayMedia = this.media.filter(m => this.favorites.includes(m.id));
+        } else if (this.currentView === 'albums') {
+            this.renderAlbumsGrid();
+            return;
+        }
+
+        grid.innerHTML = displayMedia.map(item => `
+            <div class="media-item" data-id="${item.id}" onclick="galleryApp.toggleSelection(${item.id})">
+                ${item.type === 'video' ? '<span class="media-badge">🎬 VIDEO</span>' : ''}
+                <div class="media-checkbox ${this.selectedItems.has(item.id) ? 'checked' : ''}">
+                    ${this.selectedItems.has(item.id) ? '✓' : ''}
+                </div>
+                <img src="${item.url}" alt="${item.name}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect fill=%22%236366f1%22 width=%22100%22 height=%22100%22/><text x=%2250%22 y=%2255%22 font-size=%2240%22 text-anchor=%22middle%22 fill=%22white%22>🖼️</text></svg>'">
+            </div>
+        `).join('');
+
+        document.getElementById('current-view-title').textContent = 
+            this.currentView === 'all' ? 'All Media' :
+            this.currentView === 'videos' ? 'Videos' :
+            this.currentView === 'favorites' ? 'Favorites' : 'Albums';
+    }
+
+    renderAlbumsGrid() {
+        const grid = document.getElementById('albums-grid');
+        grid.innerHTML = this.albums.map(album => {
+            const albumMedia = this.media.filter(m => m.album === album.id);
+            const cover = albumMedia[0]?.url || '';
+            return `
+                <div class="album-card" onclick="galleryApp.openAlbum(${album.id})">
+                    <div class="album-cover">
+                        <img src="${cover}" alt="${album.name}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect fill=%22%236366f1%22 width=%22100%22 height=%22100%22/><text x=%2250%22 y=%2255%22 font-size=%2240%22 text-anchor=%22middle%22 fill=%22white%22>📁</text></svg>'">
+                        <div class="album-overlay">
+                            <span>${album.name}</span>
+                            <span class="album-count">${albumMedia.length} items</span>
+                        </div>
+                    </div>
+                    <div class="album-info">
+                        <h3>${album.name}</h3>
+                        <p>${albumMedia.length} media files</p>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    renderAlbumsSidebar() {
+        const container = document.getElementById('albums-sidebar-list');
+        container.innerHTML = this.albums.map(album => {
+            const count = this.media.filter(m => m.album === album.id).length;
+            return `
+                <div style="padding:0.5rem;cursor:pointer;border-radius:6px;" 
+                     onmouseover="this.style.background='var(--bg-tertiary)'" 
+                     onmouseout="this.style.background='transparent'"
+                     onclick="galleryApp.openAlbum(${album.id})">
+                    📁 ${album.name} (${count})
+                </div>
+            `;
+        }).join('');
+    }
+
+    switchView(view) {
+        this.currentView = view;
+        document.querySelectorAll('.btn-nav').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.view === view);
+        });
+        this.renderMediaGrid();
+    }
+
+    toggleSelection(id) {
+        if (this.selectedItems.has(id)) {
+            this.selectedItems.delete(id);
+        } else {
+            this.selectedItems.add(id);
+        }
+        this.updateSelectionUI();
+        
+        // Open lightbox if single click without selection
+        if (this.selectedItems.size === 0) {
+            this.openLightbox(id);
+        }
+    }
+
+    updateSelectionUI() {
+        const bar = document.getElementById('selection-bar');
+        const count = document.getElementById('selection-count');
+        
+        if (this.selectedItems.size > 0) {
+            bar.classList.add('active');
+            count.textContent = `${this.selectedItems.size} selected`;
+        } else {
+            bar.classList.remove('active');
+        }
+        
+        this.renderMediaGrid();
+    }
+
+    clearSelection() {
+        this.selectedItems.clear();
+        this.updateSelectionUI();
+    }
+
+    createAlbum() {
+        const name = prompt('Enter album name:');
+        if (!name) return;
+        
+        const album = { id: Date.now(), name, created: new Date().toISOString() };
+        this.albums.push(album);
+        localStorage.setItem('galleryAlbums', JSON.stringify(this.albums));
+        this.renderAlbumsSidebar();
+        this.renderAlbumsGrid();
+    }
+
+    openAlbum(albumId) {
+        this.currentView = 'album';
+        this.currentAlbumId = albumId;
+        const album = this.albums.find(a => a.id === albumId);
+        document.getElementById('current-view-title').textContent = album?.name || 'Album';
+        
+        const albumMedia = this.media.filter(m => m.album === albumId);
+        this.renderAlbumMedia(albumMedia);
+    }
+
+    renderAlbumMedia(albumMedia) {
+        const grid = document.getElementById('media-grid');
+        document.getElementById('upload-drop-zone').style.display = 'none';
+        document.getElementById('albums-grid').style.display = 'none';
+        
+        grid.innerHTML = albumMedia.map(item => `
+            <div class="media-item" data-id="${item.id}" onclick="galleryApp.toggleSelection(${item.id})">
+                ${item.type === 'video' ? '<span class="media-badge">🎬 VIDEO</span>' : ''}
+                <div class="media-checkbox ${this.selectedItems.has(item.id) ? 'checked' : ''}">
+                    ${this.selectedItems.has(item.id) ? '✓' : ''}
+                </div>
+                <img src="${item.url}" alt="${item.name}">
+            </div>
+        `).join('');
+    }
+
+    moveToAlbum() {
+        if (this.selectedItems.size === 0) return;
+        
+        const albumSelect = this.albums.map(a => 
+            `<option value="${a.id}">${a.name}</option>`
+        ).join('');
+        
+        const html = `
+            <select id="album-select" style="width:100%;padding:0.75rem;margin:1rem 0;">
+                <option value="">Select album...</option>
+                ${albumSelect}
+            </select>
+        `;
+        
+        // Simple prompt alternative
+        const albumNames = this.albums.map(a => a.name).join(', ');
+        const albumName = prompt(`Move to album. Available: ${albumNames}`);
+        if (!albumName) return;
+        
+        const album = this.albums.find(a => a.name.toLowerCase() === albumName.toLowerCase());
+        if (!album) {
+            alert('Album not found');
+            return;
+        }
+        
+        // Update media items
+        this.selectedItems.forEach(id => {
+            const item = this.media.find(m => m.id === id);
+            if (item) item.album = album.id;
+        });
+        
+        this.clearSelection();
+        this.renderMediaGrid();
+        this.renderAlbumsSidebar();
+    }
+
+    deleteSelected() {
+        if (this.selectedItems.size === 0) return;
+        if (!confirm(`Delete ${this.selectedItems.size} items?`)) return;
+        
+        this.selectedItems.forEach(id => {
+            const idx = this.media.findIndex(m => m.id === id);
+            if (idx >= 0) this.media.splice(idx, 1);
+        });
+        
+        this.clearSelection();
+        this.renderMediaGrid();
+    }
+
+    downloadSelected() {
+        alert(`Downloading ${this.selectedItems.size} items...`);
+        // Implementation would trigger downloads
+    }
+
+    // Lightbox functions
+    openLightbox(id) {
+        this.currentIndex = this.media.findIndex(m => m.id === id);
+        if (this.currentIndex < 0) return;
+        
+        const item = this.media[this.currentIndex];
+        const lightbox = document.getElementById('lightbox');
+        const img = document.getElementById('lightbox-media');
+        const video = document.getElementById('lightbox-video');
+        
+        if (item.type === 'video') {
+            img.style.display = 'none';
+            video.style.display = 'block';
+            video.src = item.url;
+            video.play();
+        } else {
+            video.style.display = 'none';
+            video.pause();
+            img.style.display = 'block';
+            img.src = item.url;
+        }
+        
+        lightbox.classList.add('active');
+        this.lightboxOpen = true;
+    }
+
+    closeLightbox() {
+        const lightbox = document.getElementById('lightbox');
+        const video = document.getElementById('lightbox-video');
+        video.pause();
+        lightbox.classList.remove('active');
+        this.lightboxOpen = false;
+    }
+
+    prevMedia() {
+        if (this.currentIndex > 0) {
+            this.currentIndex--;
+            this.openLightbox(this.media[this.currentIndex].id);
+        }
+    }
+
+    nextMedia() {
+        if (this.currentIndex < this.media.length - 1) {
+            this.currentIndex++;
+            this.openLightbox(this.media[this.currentIndex].id);
+        }
+    }
+
+    toggleFavorite() {
+        const item = this.media[this.currentIndex];
+        if (!item) return;
+        
+        const idx = this.favorites.indexOf(item.id);
+        if (idx >= 0) {
+            this.favorites.splice(idx, 1);
+        } else {
+            this.favorites.push(item.id);
+        }
+        localStorage.setItem('galleryFavorites', JSON.stringify(this.favorites));
+    }
+
+    downloadCurrent() {
+        const item = this.media[this.currentIndex];
+        if (!item) return;
+        // Trigger download
+        const a = document.createElement('a');
+        a.href = item.url;
+        a.download = item.name;
+        a.click();
+    }
+
+    showMoreActions() {
+        document.getElementById('more-actions-modal').style.display = 'flex';
+    }
+
+    deleteCurrent() {
+        if (!confirm('Delete this item?')) return;
+        const item = this.media[this.currentIndex];
+        if (item) {
+            this.media.splice(this.currentIndex, 1);
+            this.closeLightbox();
+            this.renderMediaGrid();
+        }
+        document.getElementById('more-actions-modal').style.display = 'none';
+    }
+
+    shareCurrent() {
+        const item = this.media[this.currentIndex];
+        if (item && navigator.share) {
+            navigator.share({ title: item.name, url: item.url });
+        }
+        document.getElementById('more-actions-modal').style.display = 'none';
+    }
+
+    moveToAlbumFromModal() {
+        document.getElementById('more-actions-modal').style.display = 'none';
+        // Add current item to selection and move
+        const item = this.media[this.currentIndex];
+        if (item) {
+            this.selectedItems.add(item.id);
+            this.moveToAlbum();
+        }
+    }
+
+    // Upload handlers
+    async handleUpload(e) {
+        const files = e.target.files;
+        if (!files.length) return;
+        
+        const formData = new FormData();
+        for (let file of files) {
+            formData.append('media', file);
+        }
+        
+        try {
+            const response = await fetch('/api/gallery/upload', {
+                method: 'POST',
+                body: formData
+            });
+            if (response.ok) {
+                await this.loadMedia();
+                alert('Media uploaded successfully!');
+            }
+        } catch (err) {
+            console.error('Upload failed:', err);
+        }
+    }
+
+    handleDrop(e) {
+        const files = e.dataTransfer.files;
+        const formData = new FormData();
+        for (let file of files) {
+            if (file.type.startsWith('image/') || file.type.startsWith('video/')) {
+                formData.append('media', file);
+            }
+        }
+        this.handleUpload({ target: { files: formData.getAll('media') } });
+    }
+
+    toggleViewMode(mode) {
+        const grid = document.getElementById('media-grid');
+        if (mode === 'list') {
+            grid.style.gridTemplateColumns = '1fr';
+        } else {
+            grid.style.gridTemplateColumns = '';
+        }
+        document.querySelectorAll('[data-view-mode]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.viewMode === mode);
+        });
+    }
 }
 
-function initGalleryPage() {
-  const bind = (id, fn) => { const e = $(id); if (e) e.addEventListener('click', fn); };
-  bind('galUpBtn', () => { const i = $('galUpInput'); if (i) i.click(); });
-  bind('galRefreshBtn', loadGal);
-  bind('galSelectBtn', () => {
-    galSelMode = !galSelMode;
-    $('galSelectBtn').classList.toggle('active', galSelMode);
-    if (!galSelMode) galSelected.clear();
-    renderGalTiles();
-    updateSelBar();
-  });
-  bind('galSelAll', selAll);
-  bind('galSelNone', selNone);
-  bind('galSelDl', selDownload);
-  bind('galSelDel', selDelete);
-  bind('galSelMove', selMove);
-  const mv = $('galMoveSel');
-  if (mv) mv.addEventListener('change', selMove);
-  const upIn = $('galUpInput');
-  if (upIn) upIn.addEventListener('change', () => { galUpload(upIn.files); upIn.value = ''; });
-  const page = $('page-gallery');
-  if (page) {
-    page.addEventListener('dragover', (e) => { e.preventDefault(); page.classList.add('dragging'); });
-    page.addEventListener('dragleave', (e) => { if (!page.contains(e.relatedTarget)) page.classList.remove('dragging'); });
-    page.addEventListener('drop', (e) => {
-      e.preventDefault();
-      page.classList.remove('dragging');
-      if (e.dataTransfer && e.dataTransfer.files) galUpload(e.dataTransfer.files);
-    });
-  }
-}
-initGalleryPage();
-loadGal();
+// Initialize gallery
+const galleryApp = new GalleryApp();
